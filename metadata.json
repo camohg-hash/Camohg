@@ -1,0 +1,7 @@
+{
+  "name": "DEFINE A+ AI FRAUD DETECTION SYSTEM",
+  "description": "A high-performance real-time fraud detection dashboard powered by Gemini 3.0. Define A+ AI analyzes transaction patterns, monitors risk levels, and provides AI-driven forensic analysis for suspicious activities.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
