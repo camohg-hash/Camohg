@@ -178,3 +178,27 @@ export interface Case {
   notes: string[];
   integrityHash?: string;
 }
+
+export interface ComplianceStatus {
+  id: string;
+  framework: string;
+  status: 'Compliant' | 'Non-Compliant' | 'Partial' | 'Under Audit';
+  lastAudit: number;
+  nextAudit: number;
+  score: number;
+  controls: {
+    id: string;
+    name: string;
+    status: 'Pass' | 'Fail' | 'N/A';
+    description: string;
+  }[];
+}
+
+export interface DataSubjectRequest {
+  id: string;
+  userId: string;
+  type: 'Access' | 'Deletion' | 'Portability' | 'Rectification';
+  status: 'Pending' | 'In Progress' | 'Completed' | 'Rejected';
+  requestedAt: number;
+  completedAt?: number;
+}
