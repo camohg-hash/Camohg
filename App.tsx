@@ -1,596 +1,2232 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { 
-  Shield, AlertTriangle, TrendingUp, Zap, CircleCheckBig as CheckCircle2, CircleX as XCircle, Terminal,
-  BrainCircuit, Database, ShieldAlert, Fingerprint, RefreshCcw, Upload,
-  Filter, Globe, AlertCircle, ArrowUpDown, ChevronUp,
-  ChevronDown, Users, ExternalLink,
-  ShieldCheck, Eye, History,
-  ShieldBan, FileText, Download, Lock, EyeOff, Check, LogOut, KeyRound, Copy,
-  Settings, Cpu, Layers, Palette,
-  Target, Sparkles, Trash2, Activity, Grid3X3, Maximize2, Minimize2, BarChart3, Clock, RefreshCw, RotateCcw, SlidersHorizontal,
-  ChevronRight, X, User, LayoutDashboard, Flame,
-  Search as SearchIcon, Send,
-  FilterX, ChevronDown as ChevronDownIcon,
-  UserPlus, Share2, Info, Bell, Mail, MessageSquare,
-  Store, CreditCard
+  Shield, AlertTriangle, Activity, TrendingUp, Zap, CheckCircle2, XCircle, Terminal,
+  BrainCircuit, Database, Search, ArrowRight, ShieldAlert, Fingerprint, RefreshCcw,
+  Info, Filter, CreditCard, Globe, Banknote, AlertCircle, ArrowUpDown, ChevronUp,
+  ChevronDown, Clock, UserCheck, BarChart3, Timer, Users, Briefcase, ExternalLink,
+  ShieldX, ShieldCheck, Eye, History, ShoppingBag, Sparkles,
+  ShieldBan, FileText, Download, Lock, EyeOff, Check, LogIn, LogOut, KeyRound, Save,
+  ShoppingCart, ClipboardCheck, Scale, FileWarning, UserX,
+  ShieldHalf, Settings, Cpu, Layers, Power, SlidersHorizontal, Wifi, HardDrive,
+  Target, ScanSearch, History as HistoryIcon, MessageSquareWarning, Gavel,
+  ChevronRight, Copy, Pause, Play, MapPin, X, User, Bell, BellOff, LayoutDashboard,
+  ClipboardList, MessageSquare, Search as SearchIcon, ShieldQuestion, Send,
+  Command, Radar, FilterX, Laptop, Smartphone, Tablet, ChevronDown as ChevronDownIcon,
+  UserPlus, UserMinus, Share2, Server, GitBranch
 } from 'lucide-react';
-import { Transaction, TransactionStatus, ActivityType, DashboardStats, AIAnalysisResult, Analyst, Role, isSeniorAnalyst, isAuthorizedForAdminSpace, ADMIN_SPACE_ALLOWLIST, Connector, Case, CaseStatus, SecurityLog, CMEKConfig, IAMPolicy, VPCServicePerimeter, Group, ComplianceStatus, DataSubjectRequest, ApiEndpoint, DlpEvent, MalwareEvent, IntrusionEvent, IdsRule, UserBehaviorProfile, BehavioralAnomaly, UebaStats, AntivirusConfig, ThreatActor, AmlCase, AmlStats, CsvBatch, SecurityAlert } from './types';
-import { analyzeTransactionWithGemini, getExpertSecurityTip, verifyMerchantReputation, investigativeChat, fetchVelocityForensicReport, SecurityGuardrailError, VelocityReportResult, generateQuickFlagAiJustification, QuickFlagAiSuggestionResult } from './services/geminiService';
-import { generateVelocityPDF, generateLedgerForensicPDF } from './src/lib/pdfReportGenerator';
-import { triggerN8nWorkflow, triggerVelocityThresholdNotification } from './src/services/automationService';
 import { 
-  verifyIntegrity, 
-  sanitizeModelInput, 
-  sanitizeModelOutput, 
-  encryptTransactionAtRest,
-  decryptTransactionForAnalyst,
-  reEncryptTransactionAtRest,
-  setActiveCmekKey,
-  getTransitSecurityReport
-} from './src/lib/security';
-import { 
-  decryptTxField, 
-  getScoreSeverity, 
-  getStatusSeverity, 
-  getSeverityStyle, 
-  getTypeIconCorrected as getTypeIcon, 
-  getRiskFactorIcon, 
-  getDeviceIcon,
-  getConnectorIcon,
-  classificationStyles,
-  getClassificationStyle
-} from './src/lib/utils';
-import { generateTransaction, generateValidTransaction } from './src/services/transactionService';
-import { RealTimeChart } from './src/components/RealTimeChart';
-import { AnomalyHeatmap } from './src/components/AnomalyHeatmap';
-import { RiskIntensityHeatmap } from './src/components/RiskIntensityHeatmap';
-import { VelocityHistogram } from './src/components/VelocityHistogram';
-import { SevenDayTrendAnalysis } from './src/components/SevenDayTrendAnalysis';
-import { 
-  ConnectorConfigModal, 
-  UserManagementModal, 
-  GroupManagementModal, 
-  CSVUploadModal, 
-  DataRetentionModal, 
-  AIParametersModal,
-  ForensicAnnotationPanel,
-  QuickFlagFirestoreCommitState,
-  QUICK_FLAG_JUSTIFICATION_PRESETS,
-  PolicyDesignerModal,
-  ProposeTagModal,
-  SandboxShellModal
-} from './src/components/AppModals';
-import { MalwareDefenseView } from './src/components/MalwareDefenseView';
-import { IdsIpsView } from './src/components/IdsIpsView';
-import { AnalystDashboardPage } from './src/components/AnalystDashboardPage';
-import { SecurityHealthView } from './src/components/SecurityHealthView';
-import { ReportingPage } from './src/components/ReportingPage';
-import { AnnotationRepository } from './src/components/AnnotationRepository';
-import { CaseManagementPage } from './src/components/CaseManagementPage';
-import { DlpMonitorDashboard } from './src/components/DlpMonitorDashboard';
-import { ApiRegistryDashboard } from './src/components/ApiRegistryDashboard';
-import { ComplianceDashboard } from './src/components/ComplianceDashboard';
-import { UebaDashboard } from './src/components/UebaDashboard';
-import { AmlDashboard } from './src/components/AmlDashboard';
-import { 
-  StatCard, 
-  VPCManager, 
-  IAMManager, 
-  CMEKManager, 
-  SecurityStatus, 
-  SecurityLogViewer, 
-  LogoutConfirmModal
-} from './src/components/Common';
-import { ThreatIntelView } from './src/components/ThreatIntelView';
-import { FraudPatternDiscovery } from './src/components/FraudPatternDiscovery';
-import { NotificationCenter } from './src/components/NotificationCenter';
-import { RealTimeAlertToast } from './src/components/RealTimeAlertToast';
-import { GlobalThreatMapD3 } from './src/components/GlobalThreatMapD3';
-import { PatternDriftMonitor } from './src/components/PatternDriftMonitor';
-import { CleanThreatsModal, PurgeScope, PurgeActionMode } from './src/components/CleanThreatsModal';
-import { SearchTypeFilterDropdown, saveSearchToStorage } from './src/components/SearchTypeFilterDropdown';
-import { DataPipelineProtectionView } from './src/components/DataPipelineProtectionView';
-import { SettingsAuditModal } from './src/components/SettingsAuditModal';
-import { InvestigationNotebookModal } from './src/components/InvestigationNotebookModal';
-import { EvidenceShareModal } from './src/components/EvidenceShareModal';
-import {
-  ForensicTimelineTab,
-  SaveInvestigationNotesPanel,
-  ForensicTimelineEvent,
-  TimelineEventCategory,
-  exportSignedForensicAuditLog,
-  SignedForensicAuditLogReceipt
-} from './src/components/ForensicTimelineTab';
-import { GnnFraudRingDetector } from './src/components/GnnFraudRingDetector';
-import { runGnnFraudRingDetection, DetectedFraudRing } from './src/lib/gnnFraudRingEngine';
-import { ModelServingAcceleratorView } from './src/components/ModelServingAcceleratorView';
-import { MlRetrainingStudioView } from './src/components/MlRetrainingStudioView';
-import { ThreatHuntingContainmentView } from './src/components/ThreatHuntingContainmentView';
-import { SiemCenterView } from './src/components/SiemCenterView';
-import { normalizePlatformTelemetryToSiem, SiemEvent } from './src/lib/siemEngine';
-import { buildLedgerIndex, queryLedgerIndex, buildSiemIndex, querySiemIndex } from './src/lib/indexingPipelineEngine';
-import { AdminControlModal, AdminModalTab } from './src/components/AdminControlModal';
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, PieChart, Pie, Cell, Legend
+} from 'recharts';
+import Papa from 'papaparse';
+import { Transaction, TransactionStatus, DashboardStats, AIAnalysisResult, Analyst, ActivityType, Role, Connector, Case, CaseStatus, SecurityLog, CMEKConfig, IAMPolicy, VPCServicePerimeter, Group, ComplianceStatus, DataSubjectRequest, MalwareAlert, IdsIpsEvent, DlpIncident, UebaEntity, ThreatIntelIndicator, AmlAlert, ApiEndpointRecord, SiemCorrelationRule, SiemCorrelatedIncident, SiemEvent, MuleAccountProfile, MuleAccountStatus, MuleRingCluster } from './types';
+import { analyzeTransactionWithGemini, getExpertSecurityTip, verifyMerchantReputation, investigativeChat } from './services/geminiService';
+import { triggerN8nWorkflow } from './src/services/automationService';
+import { auth, onAuthStateChanged, persistAuditLogToFirestore, persistTransactionToFirestore, signInWithGoogle, signOutUser, syncUserProfile, testConnection, type User as FirebaseUser } from './src/lib/firebase';
+import { buildCaseFromSiemIncident, DEFAULT_SIEM_CORRELATION_RULES, evaluateSiemCorrelations, normalizePlatformTelemetryToSiem } from './src/lib/siemEngine';
+import { buildLedgerIndex, buildSiemSearchIndex, queryLedgerIndex, querySiemIndex } from './src/lib/indexingPipelineEngine';
+import { INITIAL_AML_ALERTS, INITIAL_API_ENDPOINTS, INITIAL_DLP_INCIDENTS, INITIAL_IDS_EVENTS, INITIAL_MALWARE_ALERTS, INITIAL_THREAT_INTEL, INITIAL_UEBA_ENTITIES } from './src/lib/defenseSeedData';
+import { DEFAULT_MULE_THRESHOLDS, evaluateLiveMuleProfiles, INITIAL_MULE_ACCOUNTS, INITIAL_MULE_RINGS, type MuleDetectionThresholds } from './src/lib/muleDetectionEngine';
+import type { ContainmentPlaybook } from './src/lib/threatHuntingEngine';
 import { ThemeToggle } from './src/components/ThemeToggle';
-import { useTheme } from './src/context/ThemeContext';
+import { SearchTypeFilterDropdown, type RecentSearchEntry } from './src/components/SearchTypeFilterDropdown';
+import { SiemCenterView } from './src/components/SiemCenterView';
+import { ThreatHuntingContainmentView } from './src/components/ThreatHuntingContainmentView';
+import { MlRetrainingStudioView } from './src/components/MlRetrainingStudioView';
+import { DataPipelineProtectionView } from './src/components/DataPipelineProtectionView';
+import { ForensicQuickFlagBar } from './src/components/ForensicQuickFlagBar';
+import { RealTimeAlertToast, type ActiveToastAlert } from './src/components/RealTimeAlertToast';
+import { AmlDashboard, ApiRegistryDashboard, DlpMonitorDashboard, IdsIpsView, MalwareDefenseView, SecurityHealthView, ThreatIntelView, UebaDashboard } from './src/components/DefenseToolsViews';
+import { MuleDetectionView } from './src/components/MuleDetectionView';
 
-import { 
-  signOut, 
-  onAuthStateChanged,
-  sendEmailVerification,
-  signInWithPopup,
-  GoogleAuthProvider,
-  User as FirebaseUser
-} from 'firebase/auth';
-import { auth, db, popupRedirectResolver } from './src/lib/firebase';
-import { 
-  collection, 
-  onSnapshot, 
-  query, 
-  limit, 
-  setDoc, 
-  deleteDoc,
-  doc,
-  Timestamp,
-  getDoc,
-  where
-} from 'firebase/firestore';
-
-enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
-}
-
-interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
-}
-
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo: auth.currentUser?.providerData?.map(provider => ({
-        providerId: provider.providerId,
-        email: provider.email,
-      })) || []
-    },
-    operationType,
-    path
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
-}
-
-type View = 'FORENSICS' | 'ANALYST_DASHBOARD' | 'SETTINGS' | 'REPORTING' | 'CASES' | 'ANNOTATIONS' | 'COMPLIANCE' | 'API_REGISTRY' | 'DLP_MONITOR' | 'SECURITY_HEALTH' | 'MALWARE_DEFENSE' | 'IDS_IPS' | 'SIEM' | 'UEBA' | 'THREAT_INTEL' | 'THREAT_HUNTING' | 'AML' | 'PATTERN_DISCOVERY' | 'GNN_FRAUD_RINGS' | 'MODEL_SERVING' | 'ML_RETRAINING' | 'PATTERN_DRIFT' | 'DATA_PIPELINE';
-type DetailTab = 'OVERVIEW' | 'TIMELINE' | 'NOTES' | 'INTELLIGENCE' | 'INVESTIGATE' | 'AUTOMATION';
+type View =
+  | 'FORENSICS'
+  | 'ANALYST_DASHBOARD'
+  | 'SETTINGS'
+  | 'REPORTING'
+  | 'CASES'
+  | 'ANNOTATIONS'
+  | 'COMPLIANCE'
+  | 'SIEM'
+  | 'MALWARE'
+  | 'IDS_IPS'
+  | 'DLP'
+  | 'UEBA'
+  | 'THREAT_INTEL'
+  | 'THREAT_HUNTING'
+  | 'AML'
+  | 'MULE_DETECTION'
+  | 'ML_RETRAINING'
+  | 'DATA_PIPELINE'
+  | 'SECURITY_HEALTH'
+  | 'API_REGISTRY';
+type DetailTab = 'OVERVIEW' | 'INTELLIGENCE' | 'INVESTIGATE' | 'AUTOMATION';
 type SortKey = 'amount' | 'score' | 'timestamp' | 'location';
 
-export interface ToastNotification {
-  id: string;
-  tx: Transaction;
-  timestamp: number;
-}
-
-const AUTHORIZED_OPERATORS = [
-  { 
-    id: 'camohg1@gmail.com', 
-    password: 'password123', 
-    name: 'Camohg 1', 
-    role: Role.ADMIN, 
-    roleLabel: 'Chief Security Officer', 
-    clearance: 5, 
-    avatarColor: 'from-purple-500 to-indigo-600',
-    groupIds: ['GRP-ALPHA', 'GRP-OMEGA'],
-    location: { city: 'Global Hub', coords: { lat: 0, lng: 0 } }
-  },
-  { 
-    id: 'camohg2@gmail.com', 
-    password: 'password123', 
-    name: 'Camohg 2', 
-    role: Role.AUDITOR, 
-    roleLabel: 'Compliance Overseer', 
-    clearance: 3, 
-    avatarColor: 'from-amber-500 to-orange-600',
-    groupIds: ['GRP-GAMMA'],
-    location: { city: 'London', coords: { lat: 51.5074, lng: -0.1278 } }
-  },
-  { 
-    id: 'camohg3@gmail.com', 
-    password: 'password123', 
-    name: 'Camohg 3', 
-    role: Role.SENIOR_ANALYST, 
-    roleLabel: 'Senior Analyst', 
-    clearance: 4, 
-    avatarColor: 'from-emerald-500 to-teal-700',
-    groupIds: ['GRP-BETA'],
-    location: { city: 'San Francisco', coords: { lat: 37.7749, lng: -122.4194 } }
-  }
+const AUTHORIZED_OPERATORS: { id: string; password: string; name: string; role: Role; roleLabel: string; clearance: number; avatarColor: string; groupIds: string[] }[] = [
+  { id: 'ADMIN-01', password: 'secure_password_1', name: 'Camohg', role: 'administrator', roleLabel: 'Security Director', clearance: 5, avatarColor: 'from-emerald-500 to-teal-600', groupIds: ['GRP-ADMIN'] },
+  { id: 'ANALYST-07', password: 'password_123', name: 'Camohg', role: 'analyst', roleLabel: 'Forensic Specialist', clearance: 4, avatarColor: 'from-blue-500 to-indigo-600', groupIds: ['GRP-ALPHA'] },
+  { id: 'AUDITOR-03', password: 'audit_pass', name: 'Camohg', role: 'auditor', roleLabel: 'System Auditor', clearance: 3, avatarColor: 'from-amber-500 to-orange-600', groupIds: ['GRP-AUDIT'] },
 ];
 
 const TRANSACTION_TYPES = ['e-Commerce', 'PoS', 'Wire Transfer', 'ACH', 'ATM Withdrawal', 'P2P Transfer'];
 
-const SENSITIVE_PATTERNS = [
-  { name: 'SSN', regex: /\d{3}-\d{2}-\d{4}/ },
-  { name: 'Credit Card', regex: /\d{4}-\d{4}-\d{4}-\d{4}/ },
-  { name: 'API Key', regex: /sk-[a-zA-Z0-9]{32,}/ },
-  { name: 'Private Key', regex: /-----BEGIN RSA PRIVATE KEY-----/ }
-];
+const USER_ACCOUNT_AGES: Record<string, number> = {
+  'USR-8821': 1240,
+  'USR-1044': 15,
+  'USR-0922': 450,
+  'USR-3155': 82,
+  'USR-4001': 2100
+};
 
-const AddUserModal = ({
-  onAdd,
-  onClose,
-  provisionedAgents = [],
-  currentAnalystId,
-  onActivateAgent,
-  onRevokeAgent
-}: {
-  onAdd: (user: any) => Promise<Analyst>;
-  onClose: () => void;
-  provisionedAgents?: Analyst[];
-  currentAnalystId?: string;
-  onActivateAgent?: (agent: Analyst) => void;
-  onRevokeAgent?: (agentId: string) => void;
-}) => {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('SEC-KEY-' + Math.random().toString(36).substring(2, 8).toUpperCase());
-  const [role, setRole] = useState<Role>(Role.SENIOR_ANALYST);
-  const [city, setCity] = useState('San Francisco SOC');
-  const [groupId, setGroupId] = useState('GRP-ALPHA');
-  const [autoSwitch, setAutoSwitch] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [provisionedReceipt, setProvisionedReceipt] = useState<Analyst | null>(null);
+const getTypeIcon = (tx: Transaction) => {
+  if (tx.activityType === 'login') return KeyRound;
+  switch (tx.type) {
+    case 'e-Commerce': return ShoppingBag;
+    case 'PoS': return CreditCard;
+    case 'Wire Transfer': return Globe;
+    case 'ACH': return ArrowUpDown;
+    case 'ATM Withdrawal': return Banknote;
+    case 'P2P Transfer': return Users;
+    default: return Activity;
+  }
+};
 
-  const applyPreset = (presetName: string, presetEmail: string, presetRole: Role, presetCity: string, presetGroup: string) => {
-    setName(presetName);
-    setEmail(presetEmail);
-    setRole(presetRole);
-    setCity(presetCity);
-    setGroupId(presetGroup);
-    setPassword(`APLUS-${Math.random().toString(36).substring(2, 10).toUpperCase()}`);
-    setError(null);
-  };
+const getRiskFactorIcon = (factor: string) => {
+  const f = factor.toLowerCase();
+  if (f.includes('location') || f.includes('foreign') || f.includes('country') || f.includes('geo')) return Globe;
+  if (f.includes('time') || f.includes('hour') || f.includes('temporal')) return Clock;
+  if (f.includes('amount') || f.includes('high value') || f.includes('financial') || f.includes('price')) return ShoppingBag;
+  if (f.includes('merchant') || f.includes('vendor') || f.includes('new entity')) return Users;
+  if (f.includes('rapid') || f.includes('frequency') || f.includes('velocity') || f.includes('multiple') || f.includes('burst')) return RefreshCcw;
+  if (f.includes('ip') || f.includes('network') || f.includes('vpn') || f.includes('proxy')) return Wifi;
+  if (f.includes('device') || f.includes('hardware') || f.includes('browser') || f.includes('fingerprint')) return Cpu;
+  return AlertCircle;
+};
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setError(null);
-    setProvisionedReceipt(null);
-    try {
-      const createdAgent = await onAdd({ name, email, password, role, city, groupId, autoSwitch });
-      setProvisionedReceipt(createdAgent);
-      setName('');
-      setEmail('');
-      setPassword('SEC-KEY-' + Math.random().toString(36).substring(2, 8).toUpperCase());
-    } catch (err: any) {
-      setError(err.message || 'Failed to provision agent identity.');
-    } finally {
-      setIsSubmitting(false);
+const getDeviceIcon = (device: string) => {
+  if (device.includes('Mobile') || device.includes('iPhone') || device.includes('Android')) return Smartphone;
+  if (device.includes('Tablet') || device.includes('iPad')) return Tablet;
+  return Laptop;
+};
+
+const severityStyles: Record<string, any> = {
+  'Low': { color: 'text-emerald-400', bg: 'bg-emerald-400/10', bar: 'bg-emerald-500', border: 'border-emerald-400/20', shadow: 'shadow-[0_0_10px_rgba(16,185,129,0.3)]' },
+  'Medium': { color: 'text-amber-400', bg: 'bg-amber-400/10', bar: 'bg-amber-400', border: 'border-amber-400/20', shadow: 'shadow-[0_0_10px_rgba(251,191,36,0.3)]' },
+  'High': { color: 'text-rose-500', bg: 'bg-rose-500/10', bar: 'bg-rose-500', border: 'border-rose-500/20', shadow: 'shadow-[0_0_10px_rgba(244,63,94,0.3)]' },
+  'Critical': { color: 'text-rose-600', bg: 'bg-rose-600/10', bar: 'bg-rose-600', border: 'border-rose-600/20', shadow: 'shadow-[0_0_15px_rgba(225,29,72,0.4)]' },
+  'fallback': { color: 'text-slate-400', bg: 'bg-slate-400/10', bar: 'bg-slate-500', border: 'border-slate-400/20', shadow: 'shadow-none' }
+};
+
+const classificationStyles: Record<string, any> = {
+  'false positive': { color: 'text-emerald-400', bg: 'bg-emerald-400/10', border: 'border-emerald-400/30', icon: ShieldCheck as any, label: 'False Positive' },
+  'confirmed fraud': { color: 'text-rose-500', bg: 'bg-rose-500/10', border: 'border-rose-500/30', icon: ShieldX, label: 'Confirmed Fraud' },
+  'under review': { color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/30', icon: Clock, label: 'Under Review' },
+  'suspicious': { color: 'text-amber-400', bg: 'bg-amber-400/10', border: 'border-amber-400/30', icon: Eye, label: 'Suspicious' },
+  'critical': { color: 'text-rose-600', bg: 'bg-rose-600/10', border: 'border-rose-600/30', icon: ShieldAlert, label: 'Critical' },
+  'escalation': { color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/30', icon: ArrowRight, label: 'Escalation' },
+  'fallback': { color: 'text-slate-400', bg: 'bg-slate-400/10', border: 'border-slate-400/30', icon: Activity, label: 'Unassigned' },
+};
+
+const getStatusSeverity = (status: TransactionStatus) => {
+  switch (status) {
+    case TransactionStatus.APPROVED: return 'Low';
+    case TransactionStatus.FLAGGED: return 'High';
+    case TransactionStatus.BLOCKED: return 'Critical';
+    default: return 'Low';
+  }
+};
+
+const getScoreSeverity = (score: number): string => {
+  if (score >= 80) return 'Critical';
+  if (score >= 60) return 'High';
+  if (score >= 35) return 'Medium';
+  return 'Low';
+};
+
+// Security Layer: Data Integrity
+const generateIntegrityHash = async (data: any): Promise<string> => {
+  const msgUint8 = new TextEncoder().encode(JSON.stringify(data));
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgUint8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+const verifyIntegrity = async (data: any, hash: string): Promise<boolean> => {
+  const currentHash = await generateIntegrityHash(data);
+  return currentHash === hash;
+};
+
+// Security Layer: Model Protection
+const sanitizeModelInput = (input: string): string => {
+  // Basic prompt injection prevention
+  const forbiddenPatterns = [/ignore previous instructions/i, /system prompt/i, /developer mode/i, /<script/i];
+  let sanitized = input;
+  forbiddenPatterns.forEach(pattern => {
+    sanitized = sanitized.replace(pattern, '[REDACTED]');
+  });
+  return sanitized;
+};
+
+const getClassificationStyle = (key: string | undefined) => {
+  if (!key) return classificationStyles.fallback;
+  return classificationStyles[key.toLowerCase()] || classificationStyles.fallback;
+};
+
+const getSeverityStyle = (key: string | undefined) => {
+  if (!key) return severityStyles.fallback;
+  return severityStyles[key] || severityStyles.fallback;
+};
+
+const generateTransaction = async (prevTransactions: Transaction[], cmekConfig: CMEKConfig): Promise<Transaction> => {
+  const users = ['USR-8821', 'USR-1044', 'USR-0922', 'USR-3155', 'USR-4001'];
+  const merchants = ['Global Cloud Services', 'Local Market', 'Apple Store', 'Luxury Watches Inc', 'Unknown Endpoint', 'Corner Gas', 'Digital Asset Hub'];
+  const merchantTypes = ['Infrastructure', 'Retail', 'Electronics', 'Jewelry', 'P2P', 'Travel', 'Crypto'];
+  const locations = ['San Francisco, USA', 'New York, USA', 'London, UK', 'Moscow, RU', 'Shanghai, CN', 'Lagos, NG', 'Berlin, DE'];
+  const devices = ['MacBook Pro 16"', 'iPhone 15 Pro', 'Google Pixel 8', 'Windows Workstation', 'iPad Pro'];
+  const oss = ['macOS Sonoma', 'iOS 17.4', 'Android 14', 'Windows 11', 'iPadOS 17'];
+  
+  const randType = Math.random();
+  const activityType: ActivityType = randType > 0.85 ? 'login' : 'transaction';
+  const isLogin = activityType === 'login';
+  const types = TRANSACTION_TYPES;
+  
+  const userId = users[Math.floor(Math.random() * users.length)];
+  const txType = isLogin ? 'Auth Event' : types[Math.floor(Math.random() * types.length)];
+  
+  // Refined amount generation to produce anomalies for specific rails
+  let amount = 0;
+  if (!isLogin) {
+    const rand = Math.random();
+    if (txType === 'Wire Transfer') {
+      // Wire transfers are usually larger, but we want to produce some extreme anomalies
+      if (rand > 0.95) amount = Math.floor(Math.random() * 50000) + 25000; // Extreme anomaly (>25k)
+      else if (rand < 0.05) amount = Math.random() * 2; // Micro-transaction anomaly (<2)
+      else amount = Math.floor(Math.random() * 10000) + 1000;
+    } else if (txType === 'ACH') {
+      if (rand > 0.95) amount = Math.floor(Math.random() * 30000) + 15000; // High volume anomaly (>15k)
+      else if (rand < 0.05) amount = Math.random() * 3; // Micro-transaction anomaly (<3)
+      else amount = Math.floor(Math.random() * 5000) + 100;
+    } else {
+      // Standard retail/e-commerce distribution
+      amount = rand > 0.95 ? Math.floor(Math.random() * 15000) + 5000 : Math.floor(Math.random() * 800) + 5;
     }
+  }
+
+  const merchant = isLogin ? 'System Login' : merchants[Math.floor(Math.random() * merchants.length)];
+  const merchantType = isLogin ? 'Authentication' : merchantTypes[Math.floor(Math.random() * merchantTypes.length)];
+  const location = locations[Math.floor(Math.random() * locations.length)];
+  const id = `TXN-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+  
+  const card = isLogin ? 'N/A' : (txType === 'ACH' || txType === 'Wire Transfer' ? 'N/A (Bank Rail)' : `****${Math.floor(Math.random() * 9000) + 1000}`);
+
+  const annotation = undefined;
+
+  // REAL-TIME FRAUD DETECTION LOGIC
+  let score = 0;
+  const reasons: string[] = [];
+
+  let tx: Transaction;
+
+  if (!isLogin) {
+    // 1. Spending Patterns
+    const userHistory = prevTransactions.filter(t => t.userId === userId && t.activityType === 'transaction');
+    if (userHistory.length > 0) {
+      const avgAmount = userHistory.reduce((sum, t) => sum + t.amount, 0) / userHistory.length;
+      if (amount > avgAmount * 5) {
+        score += 35;
+        reasons.push('Transaction amount significantly exceeds user average');
+      }
+      
+      // Velocity check (last 5 minutes)
+      const recentTx = userHistory.filter(t => Date.now() - t.timestamp < 300000);
+      if (recentTx.length > 3) {
+        score += 40;
+        reasons.push('High transaction velocity detected');
+      }
+    }
+
+    // 2. Location Analysis
+    const lastTx = userHistory[0];
+    if (lastTx && lastTx.location !== location) {
+      score += 25;
+      reasons.push('Impossible travel: Location mismatch from previous activity');
+    }
+    
+    // High-risk regions
+    if (['Moscow, RU', 'Lagos, NG'].includes(location)) {
+      score += 15;
+      reasons.push('Activity originating from high-risk geographic zone');
+    }
+
+    // 3. Merchant Type Risk
+    const highRiskMerchants = ['Crypto', 'Jewelry', 'P2P'];
+    if (highRiskMerchants.includes(merchantType)) {
+      score += 20;
+      reasons.push(`High-risk merchant category: ${merchantType}`);
+    }
+
+    // 4. Large Transaction Threshold
+    if (amount > 10000) {
+      score += 30;
+      reasons.push('Large transaction threshold exceeded');
+    }
+
+    // 5. ACH & Wire Transfer Anomaly Detection
+    if (txType === 'Wire Transfer' && amount > 25000) {
+      score += 45;
+      reasons.push('High-value Wire Transfer: Potential business compromise or money laundering');
+    }
+    if (txType === 'ACH' && amount > 15000) {
+      score += 35;
+      reasons.push('Unusual ACH volume: Exceeds standard consumer payroll/utility patterns');
+    }
+    if ((txType === 'Wire Transfer' || txType === 'ACH') && amount < 5) {
+      score += 25;
+      reasons.push('Micro-transaction on high-value rail: Potential account validation/probing');
+    }
+
+    // 6. Behavioral Biometrics (ATO Detection)
+    const typingSpeed = Math.floor(Math.random() * 300) + 20; // 20-320 CPM
+    const mouseJitter = Math.random();
+    const sessionDuration = Math.floor(Math.random() * 3600);
+
+    // Simulate ATO: High jitter + unusual typing speed for the user
+    if (mouseJitter > 0.8 || typingSpeed > 250 || typingSpeed < 40) {
+      score += 30;
+      reasons.push('Behavioral Biometrics: Anomalous input patterns detected (Potential ATO)');
+    }
+
+    // 7. Account Age Analysis
+    const accountAgeDays = USER_ACCOUNT_AGES[userId] || 365;
+    if (accountAgeDays < 30) {
+      score += 25;
+      reasons.push('High Risk: New account activity (under 30 days)');
+    } else if (accountAgeDays < 90) {
+      score += 10;
+      reasons.push('Moderate Risk: Recent account activity (under 90 days)');
+    }
+
+    // 8. Card Skimming & Shimming Detection
+    let isSkimmingRisk = false;
+    let isPinCompromised = false;
+    let isAfterHours = false;
+    let isNetworkAlerted = false;
+    let atmData = undefined;
+
+    // After-hours detection (11 PM - 5 AM)
+    const currentHour = new Date().getHours();
+    if (currentHour >= 23 || currentHour < 5) {
+      isAfterHours = true;
+      score += 15;
+      reasons.push('Anomalous Activity: Transaction initiated during high-risk after-hours window (11PM-5AM)');
+    }
+
+    if (txType === 'ATM Withdrawal') {
+      const atmLocationId = `ATM-${Math.floor(Math.random() * 9000) + 1000}`;
+      const insertionRetries = Math.random() > 0.9 ? Math.floor(Math.random() * 3) + 1 : 0;
+      const insertionTiming = Math.floor(Math.random() * 1500) + 200; // 200ms - 1700ms
+      const isShimmingDetected = Math.random() > 0.98; // Rare shimming indicator
+      const pinAttempts = Math.random() > 0.92 ? Math.floor(Math.random() * 4) + 1 : 1;
+      
+      const userAtmHistory = prevTransactions.filter(t => t.userId === userId && t.type === 'ATM Withdrawal');
+      const rapidSuccessionCount = userAtmHistory.filter(t => Date.now() - t.timestamp < 3600000).length;
+
+      if (insertionRetries > 1) {
+        isSkimmingRisk = true;
+        score += 25;
+        reasons.push('Skimming Risk: Multiple card insertion retries detected (Potential physical obstruction)');
+      }
+
+      if (insertionTiming < 400 || insertionTiming > 1400) {
+        isSkimmingRisk = true;
+        score += 20;
+        reasons.push('Skimming Risk: Anomalous card insertion timing (Potential skimmer interference)');
+      }
+
+      if (isShimmingDetected) {
+        isSkimmingRisk = true;
+        score += 60;
+        reasons.push('Shimming Alert: Deep-insert device detected via electrical resistance anomaly');
+      }
+
+      if (rapidSuccessionCount > 1) {
+        isSkimmingRisk = true;
+        score += 40;
+        reasons.push(`Skimming Alert: Card used at ${rapidSuccessionCount + 1} ATMs in under 60 minutes (Data harvesting pattern)`);
+      }
+
+      if (pinAttempts > 2) {
+        isPinCompromised = true;
+        score += 50;
+        reasons.push(`PIN Compromise: ${pinAttempts} consecutive failed PIN attempts detected across network`);
+      }
+
+      if (isSkimmingRisk || isPinCompromised || isShimmingDetected) {
+        isNetworkAlerted = true;
+        reasons.push('ATM Network Alert: Physical device compromise suspected. Operations notified.');
+      }
+
+      atmData = {
+        insertionRetries,
+        insertionTiming,
+        atmLocationId,
+        isShimmingDetected,
+        rapidSuccessionCount,
+        pinAttempts
+      };
+    }
+
+    const finalScore = Math.min(score + Math.floor(Math.random() * 10), 100);
+    const status = finalScore >= 80 ? TransactionStatus.BLOCKED : finalScore >= 40 ? TransactionStatus.FLAGGED : TransactionStatus.APPROVED;
+
+    tx = { 
+      id, 
+      userId, 
+      activityType,
+      amount, 
+      merchant,
+      merchantType, 
+      location,
+      type: txType, 
+      timestamp: Date.now(), 
+      card,
+      score: finalScore, 
+      reasons, 
+      status,
+      annotation,
+      ipAddress: `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
+      geoAccuracy: Math.floor(Math.random() * 50) + 1,
+      device: devices[Math.floor(Math.random() * devices.length)],
+      os: oss[Math.floor(Math.random() * oss.length)],
+      accountAgeDays: USER_ACCOUNT_AGES[userId] || 365,
+      isSkimmingRisk,
+      isPinCompromised,
+      isAfterHours,
+      isNetworkAlerted,
+      atmData,
+      biometrics: {
+        typingSpeed,
+        mouseJitter,
+        sessionDuration
+      }
+    };
+  } else {
+    // Login Event Path
+    score = Math.floor(Math.random() * 20); // Base low score for logins
+    if (Math.random() > 0.95) {
+      score += 60;
+      reasons.push('Anomalous login attempt from untrusted IP');
+    }
+    const finalScore = Math.min(score + Math.floor(Math.random() * 10), 100);
+    const status = finalScore >= 80 ? TransactionStatus.BLOCKED : finalScore >= 40 ? TransactionStatus.FLAGGED : TransactionStatus.APPROVED;
+
+    tx = { 
+      id, 
+      userId, 
+      activityType,
+      amount: 0, 
+      merchant: 'System Login',
+      merchantType: 'Authentication', 
+      location,
+      type: 'Auth Event', 
+      timestamp: Date.now(), 
+      card: 'N/A',
+      score: finalScore, 
+      reasons, 
+      status,
+      annotation,
+      ipAddress: `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
+      geoAccuracy: Math.floor(Math.random() * 50) + 1,
+      device: devices[Math.floor(Math.random() * devices.length)],
+      os: oss[Math.floor(Math.random() * oss.length)],
+      accountAgeDays: USER_ACCOUNT_AGES[userId] || 365,
+      biometrics: {
+        typingSpeed: Math.floor(Math.random() * 150) + 50,
+        mouseJitter: Math.random() * 0.3,
+        sessionDuration: Math.floor(Math.random() * 600)
+      }
+    };
+  }
+
+  tx.integrityHash = await generateIntegrityHash(tx);
+  tx.cmekKeyId = cmekConfig.keyUri.split('/').pop() + '-v1';
+  return tx;
+};
+
+const playSecurityAlert = () => {
+  try {
+    const context = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(880, context.currentTime); // A5
+    oscillator.frequency.exponentialRampToValueAtTime(440, context.currentTime + 0.5);
+    
+    gain.gain.setValueAtTime(0.05, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.5);
+    
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.5);
+  } catch (e) {
+    console.warn("Audio context failed:", e);
+  }
+};
+
+const RealTimeChart = ({ transactions }: { transactions: Transaction[] }) => {
+  const chartData = useMemo(() => {
+    return [...transactions].slice(0, 20).reverse().map(tx => ({
+      time: new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      score: tx.score,
+      amount: tx.amount,
+      merchant: tx.merchant
+    }));
+  }, [transactions]);
+
+  return (
+    <div className="h-[200px] w-full mt-4">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={chartData}>
+          <defs>
+            <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+              <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+            </linearGradient>
+            <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
+              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+          <XAxis dataKey="time" hide />
+          <YAxis hide domain={[0, 100]} />
+          <Tooltip 
+            contentStyle={{ backgroundColor: '#0f172a', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '10px' }}
+            itemStyle={{ fontSize: '10px', fontWeight: 'bold' }}
+            labelStyle={{ display: 'none' }}
+          />
+          <Area type="monotone" dataKey="score" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorScore)" isAnimationActive={true} animationDuration={1000} />
+          <Area type="monotone" dataKey="amount" stroke="#3b82f6" strokeWidth={1} strokeDasharray="5 5" fillOpacity={1} fill="url(#colorAmount)" isAnimationActive={true} animationDuration={1000} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+// Sub-components defined above App to prevent used-before-declaration issues
+const MetricCard = ({ label, value, color, icon: Icon }: { label: string, value: string | number, color: string, icon: any }) => {
+  const colors: Record<string, string> = {
+    emerald: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 shadow-emerald-500/5',
+    blue: 'text-blue-400 bg-blue-500/10 border-blue-500/20 shadow-blue-500/5',
+    purple: 'text-purple-400 bg-purple-500/10 border-purple-500/20 shadow-purple-500/5',
+  };
+  return (
+    <div className={`p-8 rounded-[2rem] bg-white/5 border border-white/10 flex flex-col justify-between relative overflow-hidden group hover:bg-white/[0.08] transition-all cursor-default shadow-2xl ${colors[color]}`}>
+      <div className="flex items-center justify-between mb-8">
+        <span className="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">{label}</span>
+        <Icon className={`w-5 h-5 opacity-40 group-hover:opacity-100 transition-opacity ${colors[color].split(' ')[0]}`} />
+      </div>
+      <span className={`text-4xl font-black tabular-nums tracking-tighter ${colors[color].split(' ')[0]}`}>{value}</span>
+      <div className={`absolute bottom-0 right-0 w-32 h-32 opacity-10 group-hover:opacity-20 transition-opacity blur-3xl rounded-full translate-x-1/2 translate-y-1/2 ${color === 'emerald' ? 'bg-emerald-500' : color === 'blue' ? 'bg-blue-500' : 'bg-purple-500'}`}></div>
+    </div>
+  );
+};
+
+const StatCard = ({ icon: Icon, label, value, color }: { icon: any, label: string, value: string | number, color: string }) => (
+  <div className="bg-white/5 border border-white/10 rounded-[1.5rem] p-6 group hover:bg-white/[0.08] transition-all cursor-default shadow-xl">
+    <div className="flex items-center gap-4 mb-3">
+      <div className={`p-3 rounded-2xl bg-black/40 border border-white/5 ${color} group-hover:scale-110 transition-transform shadow-lg shadow-black/20`}><Icon className="w-5 h-5" /></div>
+      <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">{label}</span>
+    </div>
+    <div className="text-3xl font-black text-white tabular-nums tracking-tighter">{value}</div>
+  </div>
+);
+
+const AnalystDashboardPage = ({ currentAnalyst, stats, transactions, onAnalyze, hideClosed, onToggleHideClosed }: { currentAnalyst: Analyst, stats: DashboardStats, transactions: Transaction[], onAnalyze: (tx: Transaction) => void, hideClosed: boolean, onToggleHideClosed: () => void }) => {
+  const pendingCases = useMemo(() => {
+    return transactions.filter(t => {
+      const isPending = t.status === TransactionStatus.FLAGGED;
+      const isClosed = t.annotation === 'False Positive' || t.annotation === 'Confirmed Fraud';
+      return isPending && (!hideClosed || !isClosed);
+    }).slice(0, 8);
+  }, [transactions, hideClosed]);
+  const canInvestigate = currentAnalyst.role !== 'auditor';
+
+  const fraudRateData = useMemo(() => {
+    // Group transactions by hour for the last 12 hours
+    const now = Date.now();
+    const hours = Array.from({ length: 12 }, (_, i) => {
+      const time = new Date(now - (11 - i) * 3600000);
+      return {
+        time: time.getHours() + ':00',
+        timestamp: time.getTime(),
+        total: 0,
+        blocked: 0
+      };
+    });
+
+    transactions.forEach(tx => {
+      const hourIndex = hours.findIndex(h => tx.timestamp >= h.timestamp && tx.timestamp < h.timestamp + 3600000);
+      if (hourIndex !== -1) {
+        hours[hourIndex].total++;
+        if (tx.status === TransactionStatus.BLOCKED) hours[hourIndex].blocked++;
+      }
+    });
+
+    return hours.map(h => ({
+      time: h.time,
+      rate: h.total > 0 ? (h.blocked / h.total) * 100 : 0
+    }));
+  }, [transactions]);
+
+  const regionalData = useMemo(() => {
+    const regions: Record<string, number> = {};
+    transactions.forEach(tx => {
+      const region = tx.location.split(', ')[1] || 'Unknown';
+      regions[region] = (regions[region] || 0) + 1;
+    });
+    return Object.entries(regions).map(([region, volume]) => ({ region, volume })).sort((a, b) => b.volume - a.volume).slice(0, 5);
+  }, [transactions]);
+
+  const alertDistributionData = useMemo(() => {
+    const counts = {
+      Approved: transactions.filter(t => t.status === TransactionStatus.APPROVED).length,
+      Flagged: transactions.filter(t => t.status === TransactionStatus.FLAGGED).length,
+      Blocked: transactions.filter(t => t.status === TransactionStatus.BLOCKED).length,
+    };
+    return [
+      { name: 'Approved', value: counts.Approved, color: '#10b981' },
+      { name: 'Flagged', value: counts.Flagged, color: '#f59e0b' },
+      { name: 'Blocked', value: counts.Blocked, color: '#ef4444' },
+    ];
+  }, [transactions]);
+  
+  return (
+    <main className="max-w-[1600px] mx-auto p-6 space-y-8 animate-in fade-in duration-500">
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight">Analyst Dashboard</h2>
+          <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mt-1">Operational Oversight & Case Management</p>
+        </div>
+        <button 
+          onClick={onToggleHideClosed}
+          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${hideClosed ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
+        >
+          {hideClosed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+          {hideClosed ? 'Active Only' : 'All Activities'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-12 gap-6">
+        <div className="col-span-12 lg:col-span-4">
+          <div className="bg-white/5 border border-white/10 rounded-3xl p-8 relative overflow-hidden group h-full">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/5 blur-3xl rounded-full"></div>
+            <div className="flex flex-col items-center text-center relative z-10">
+              <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 p-0.5 mb-6 shadow-2xl shadow-emerald-500/20">
+                <div className="w-full h-full bg-[#0a0a0c] rounded-[calc(1.5rem-2px)] flex items-center justify-center">
+                  <User className="w-12 h-12 text-emerald-500" />
+                </div>
+              </div>
+              <h2 className="text-2xl font-black text-white mb-1 uppercase tracking-tight">{currentAnalyst.name}</h2>
+              <p className="text-[10px] uppercase tracking-widest text-emerald-400 font-black mb-8 px-4 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">{currentAnalyst.role.toUpperCase()} // UNIT {currentAnalyst.id.split('-')[1]}</p>
+              
+              <div className="grid grid-cols-2 gap-6 w-full pt-8 border-t border-white/5">
+                <div className="text-left">
+                  <div className="text-[9px] uppercase font-bold text-slate-500 mb-1.5 flex items-center gap-1.5"><Globe className="w-3 h-3" /> Station</div>
+                  <div className="text-sm font-bold text-white tracking-tight">{currentAnalyst.location.city}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[9px] uppercase font-bold text-slate-500 mb-1.5 flex items-center gap-1.5 justify-end"><Lock className="w-3 h-3" /> Security</div>
+                  <div className="text-sm font-bold text-emerald-500 tracking-tight">Clearance {currentAnalyst.clearance}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-span-12 lg:col-span-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 h-full">
+            <MetricCard label="Resolved Today" value={Math.floor(stats.total * 0.4)} color="emerald" icon={CheckCircle2} />
+            <MetricCard label="Avg Precision" value={`${stats.accuracy.toFixed(1)}%`} color="blue" icon={Target} />
+            <MetricCard label="System Load" value="Optimal" color="purple" icon={Activity} />
+          </div>
+        </div>
+
+        {/* Advanced Analytics Section */}
+        <div className="col-span-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <section className="bg-white/5 border border-white/10 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center gap-2 mb-6">
+              <TrendingUp className="w-4 h-4 text-emerald-500" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Fraud Rate Velocity</h3>
+            </div>
+            <div className="h-[200px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={fraudRateData}>
+                  <defs>
+                    <linearGradient id="colorRate" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
+                  <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #ffffff10', borderRadius: '12px', fontSize: '10px' }}
+                    itemStyle={{ color: '#10b981' }}
+                  />
+                  <Area type="monotone" dataKey="rate" stroke="#10b981" fillOpacity={1} fill="url(#colorRate)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
+          <section className="bg-white/5 border border-white/10 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center gap-2 mb-6">
+              <Globe className="w-4 h-4 text-blue-400" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Regional Volume</h3>
+            </div>
+            <div className="h-[200px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={regionalData} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" horizontal={false} />
+                  <XAxis type="number" hide />
+                  <YAxis dataKey="region" type="category" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} width={60} />
+                  <Tooltip 
+                    cursor={{ fill: '#ffffff05' }}
+                    contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #ffffff10', borderRadius: '12px', fontSize: '10px' }}
+                  />
+                  <Bar dataKey="volume" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={12} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
+          <section className="bg-white/5 border border-white/10 rounded-3xl p-6 shadow-2xl">
+            <div className="flex items-center gap-2 mb-6">
+              <ShieldAlert className="w-4 h-4 text-rose-500" />
+              <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Alert Distribution</h3>
+            </div>
+            <div className="h-[200px] w-full flex items-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={alertDistributionData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {alertDistributionData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #ffffff10', borderRadius: '12px', fontSize: '10px' }}
+                  />
+                  <Legend verticalAlign="bottom" align="center" iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+        </div>
+
+        <div className="col-span-12">
+          <section className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+            <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.01]">
+              <div>
+                <h3 className="text-lg font-black uppercase tracking-widest text-white mb-1">Assigned Case Queue</h3>
+                <p className="text-xs text-slate-500 uppercase font-bold tracking-tight">Priority anomalies flagged for backend verification</p>
+              </div>
+              <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-black text-emerald-400 flex items-center gap-2 shadow-lg shadow-emerald-500/5">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                {pendingCases.length} ACTIVE CASES
+              </div>
+            </div>
+            
+            <div className="divide-y divide-white/5 bg-black/20">
+              {pendingCases.length > 0 ? pendingCases.map(tx => {
+                const severity = getScoreSeverity(tx.score);
+                const isCritical = tx.status === TransactionStatus.BLOCKED || severity === 'Critical';
+                const isHigh = severity === 'High';
+                
+                return (
+                  <div 
+                    key={tx.id} 
+                    className={`p-8 flex items-center justify-between transition-all group border-l-4 ${
+                      isCritical 
+                        ? 'border-rose-600 bg-rose-600/[0.03] hover:bg-rose-600/[0.05]' 
+                        : isHigh 
+                          ? 'border-rose-500/40 bg-rose-500/[0.01] hover:bg-rose-500/[0.03]' 
+                          : 'border-transparent hover:border-emerald-500 hover:bg-white/[0.02]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-8">
+                      <div className={`p-4 rounded-2xl ${getSeverityStyle(getScoreSeverity(tx.score)).bg} border border-white/5 group-hover:rotate-12 transition-transform shadow-xl`}>
+                        {React.createElement(getTypeIcon(tx), { className: `w-6 h-6 ${getSeverityStyle(getScoreSeverity(tx.score)).color}` })}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-3 mb-2">
+                          <span className="text-base font-black text-white tracking-tight">{tx.merchant}</span>
+                          <span className="px-2 py-0.5 text-[10px] font-mono text-slate-500 border border-white/5 rounded-md bg-black/40">#{tx.id}</span>
+                          {isCritical && <ShieldAlert className="w-4 h-4 text-rose-600 animate-pulse" />}
+                        </div>
+                        <div className="flex items-center gap-6">
+                          <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-3 py-1 rounded-full border border-emerald-400/20">
+                            {tx.activityType === 'transaction' ? `$${tx.amount.toLocaleString()}` : 'AUTH EVENT'}
+                          </span>
+                          <span className="text-[10px] text-slate-500 flex items-center gap-1.5 uppercase font-bold"><Clock className="w-3.5 h-3.5" /> 12m ago</span>
+                          <span className="text-[10px] text-slate-500 uppercase font-bold flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {tx.location}</span>
+                        </div>
+                      </div>
+                    </div>
+                    {canInvestigate && (
+                      <button 
+                        onClick={() => onAnalyze(tx)}
+                        className="flex items-center gap-3 px-8 py-3 rounded-2xl bg-white/5 hover:bg-emerald-500 hover:text-black transition-all text-xs font-black uppercase tracking-widest border border-white/10 active:scale-95 shadow-xl group-hover:shadow-emerald-500/20"
+                      >
+                        Investigate <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      </button>
+                    )}
+                  </div>
+                );
+              }) : (
+                <div className="p-24 flex flex-col items-center justify-center text-slate-600 gap-4">
+                   <ShieldCheck className="w-16 h-16 opacity-5" />
+                   <p className="text-sm uppercase font-black tracking-widest text-slate-700">No cases in high-priority queue</p>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+};
+
+const getConnectorIcon = (name: string) => {
+  switch (name) {
+    case 'Database': return Database;
+    case 'Server': return Server;
+    case 'CreditCard': return CreditCard;
+    case 'ShieldCheck': return ShieldCheck;
+    default: return Share2;
+  }
+};
+
+const UserManagementModal = ({ operators, onClose }: { operators: any[], onClose: () => void }) => (
+  <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+    <div className="bg-[#101012] border border-white/10 rounded-[2.5rem] w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+      <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+            <Users className="w-6 h-6 text-blue-400" />
+          </div>
+          <div>
+            <h3 className="text-xl font-black text-white uppercase tracking-tight">User Management</h3>
+            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Authorized Personnel Registry</p>
+          </div>
+        </div>
+        <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl text-slate-500 hover:text-white transition-all"><X className="w-5 h-5" /></button>
+      </div>
+      <div className="p-8 max-h-[400px] overflow-y-auto custom-scrollbar">
+        <div className="space-y-4">
+          {operators.map((op, i) => (
+            <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5">
+              <div className="flex items-center gap-4">
+                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${op.avatarColor} flex items-center justify-center text-xs font-black text-white shadow-lg`}>
+                  {op.name.charAt(0)}
+                </div>
+                <div>
+                  <div className="text-sm font-black text-white uppercase tracking-tight">{op.name}</div>
+                  <div className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{op.roleLabel} // ID: {op.id}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-6">
+                <div className="text-right">
+                  <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Clearance</div>
+                  <div className="flex gap-1">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <div key={idx} className={`w-1.5 h-3 rounded-full ${idx < op.clearance ? 'bg-emerald-500' : 'bg-white/10'}`} />
+                    ))}
+                  </div>
+                </div>
+                <button className="p-2 hover:bg-white/10 rounded-lg text-slate-500 hover:text-white transition-all"><Settings className="w-4 h-4" /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="p-8 bg-white/[0.02] border-t border-white/5 flex justify-end">
+        <button onClick={onClose} className="px-8 py-4 rounded-2xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all">Close Registry</button>
+      </div>
+    </div>
+  </div>
+);
+
+const GroupManagementModal = ({ groups, operators, onUpdate, onClose }: { groups: Group[], operators: any[], onUpdate: (groups: Group[]) => void, onClose: () => void }) => {
+  const [localGroups, setLocalGroups] = useState(groups);
+
+  const toggleMember = (groupId: string, operatorId: string) => {
+    const updated = localGroups.map(g => {
+      if (g.id === groupId) {
+        const members = g.members.includes(operatorId) 
+          ? g.members.filter(m => m !== operatorId)
+          : [...g.members, operatorId];
+        return { ...g, members };
+      }
+      return g;
+    });
+    setLocalGroups(updated);
   };
 
   return (
-    <div
-      id="provision-new-agent-modal"
-      data-testid="provision-new-agent-modal"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-md animate-in fade-in duration-300"
-    >
-      <div className="w-full max-w-2xl bg-[#0f0f12] border border-emerald-500/30 rounded-[2.5rem] p-6 sm:p-8 shadow-2xl shadow-emerald-500/10 animate-in zoom-in-95 duration-300 max-h-[90vh] overflow-y-auto custom-scrollbar">
-        <div className="flex justify-between items-start gap-4 mb-6 pb-4 border-b border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 shadow-inner">
-              <UserPlus className="w-5 h-5 text-emerald-400" />
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="bg-[#101012] border border-white/10 rounded-[2.5rem] w-full max-w-4xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col">
+        <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+              <Users className="w-6 h-6 text-blue-400" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xl font-black text-white uppercase tracking-tight italic">Provision New Agent</h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[9px] font-mono font-black uppercase tracking-wider flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  ACTIVE CONSOLE
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
-                Deploy cryptographic operator credentials, clearance tiers & SOC group access
-              </p>
+              <h3 className="text-xl font-black text-white uppercase tracking-tight">Group Access Management</h3>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Collaborative Forensic Units</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl text-slate-500 hover:text-white transition-all"><X className="w-5 h-5" /></button>
         </div>
-
-        {/* Quick Preset Templates */}
-        <div className="mb-5">
-          <div className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-2">
-            Quick Identity Templates (One-Click Auto-Fill)
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => applyPreset('Agent Elena Rostova', 'rostova.soc@define.ai', Role.SENIOR_ANALYST, 'San Francisco SOC', 'GRP-BETA')}
-              className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase tracking-wider transition-all active:scale-95"
-            >
-              + Senior Analyst (Lvl 4)
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('Commander Marcus Vance', 'vance.admin@define.ai', Role.ADMIN, 'Global Command Hub', 'GRP-OMEGA')}
-              className="px-2.5 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 text-[9px] font-black uppercase tracking-wider transition-all active:scale-95"
-            >
-              + SOC Administrator (Lvl 5)
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('Inspector Aria Chen', 'chen.audit@define.ai', Role.AUDITOR, 'London Cyber Hub', 'GRP-GAMMA')}
-              className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase tracking-wider transition-all active:scale-95"
-            >
-              + Compliance Auditor (Lvl 3)
-            </button>
-            <button
-              type="button"
-              onClick={() => applyPreset('Agent Devon Brooks', 'brooks.ops@define.ai', Role.ANALYST, 'Neo-Tokyo Node', 'GRP-ALPHA')}
-              className="px-2.5 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 text-[9px] font-black uppercase tracking-wider transition-all active:scale-95"
-            >
-              + Forensic Analyst (Lvl 2)
-            </button>
+        
+        <div className="p-8 overflow-y-auto flex-grow space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {localGroups.map(group => (
+              <div key={group.id} className="p-6 rounded-2xl bg-white/5 border border-white/5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-black text-white uppercase tracking-tight">{group.name}</h4>
+                  <span className="text-[8px] font-black bg-white/10 text-slate-400 px-2 py-0.5 rounded uppercase tracking-widest">{group.id}</span>
+                </div>
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tight leading-relaxed">{group.description}</p>
+                
+                <div className="space-y-2">
+                  <div className="text-[8px] font-black text-slate-600 uppercase tracking-widest">Unit Members</div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {operators.map(op => {
+                      const isMember = group.members.includes(op.id);
+                      return (
+                        <button 
+                          key={op.id}
+                          onClick={() => toggleMember(group.id, op.id)}
+                          className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isMember ? 'bg-blue-500/10 border-blue-500/30 text-white' : 'bg-white/5 border-white/5 text-slate-500 hover:bg-white/10'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-6 h-6 rounded-lg bg-gradient-to-br ${op.avatarColor} p-[1px]`}>
+                              <div className="w-full h-full bg-black/40 rounded-[calc(0.5rem-1px)] flex items-center justify-center">
+                                <User className="text-white w-3 h-3" />
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold">{op.name}</span>
+                          </div>
+                          {isMember ? <Check className="w-3 h-3 text-blue-400" /> : <UserPlus className="w-3 h-3 opacity-20" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
-        {provisionedReceipt && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 flex-wrap animate-in fade-in duration-300">
-            <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div>
-                <div className="text-xs font-black text-white uppercase tracking-wider">
-                  Agent Provisioned: {provisionedReceipt.name} ({provisionedReceipt.id})
+        <div className="p-8 bg-white/[0.02] border-t border-white/5 flex gap-3">
+          <button onClick={onClose} className="flex-grow py-4 rounded-2xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all">Cancel</button>
+          <button onClick={() => { onUpdate(localGroups); onClose(); }} className="flex-grow py-4 rounded-2xl bg-blue-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-blue-400 transition-all shadow-lg shadow-blue-500/20">Sync Group Policies</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CSVUploadModal = ({ onUpload, onClose, onNavigateToDashboard }: { onUpload: (data: any[]) => void, onClose: () => void, onNavigateToDashboard: () => void }) => {
+  const [file, setFile] = useState<File | null>(null);
+  const [isParsing, setIsParsing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0]);
+      setError(null);
+      setIsSuccess(false);
+    }
+  };
+
+  const handleUpload = () => {
+    if (!file) return;
+    setIsParsing(true);
+    Papa.parse(file, {
+      header: true,
+      dynamicTyping: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        setIsParsing(false);
+        if (results.errors.length > 0) {
+          setError(`Error parsing CSV: ${results.errors[0].message}`);
+        } else {
+          onUpload(results.data);
+          setIsSuccess(true);
+        }
+      },
+      error: (err) => {
+        setIsParsing(false);
+        setError(`Failed to read file: ${err.message}`);
+      }
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="bg-[#101012] border border-white/10 rounded-[2.5rem] w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+        <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+              <FileText className="w-6 h-6 text-emerald-400" />
+            </div>
+            <div>
+              <h3 className="text-xl font-black text-white uppercase tracking-tight">CSV Data Ingestion</h3>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Bulk Transaction Import</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl text-slate-500 hover:text-white transition-all"><X className="w-5 h-5" /></button>
+        </div>
+        
+        <div className="p-8 space-y-6">
+          {!isSuccess ? (
+            <>
+              <div className="p-12 border-2 border-dashed border-white/10 rounded-3xl text-center hover:border-emerald-500/30 transition-all cursor-pointer relative group">
+                <input 
+                  type="file" 
+                  accept=".csv" 
+                  onChange={handleFileChange}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+                <Download className="w-12 h-12 text-slate-700 mx-auto mb-4 group-hover:text-emerald-500 transition-all" />
+                <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">
+                  {file ? file.name : "Select CSV file to ingest"}
+                </p>
+                <p className="text-[10px] text-slate-600 mt-2 uppercase tracking-tighter">Drag and drop or click to browse</p>
+              </div>
+
+              {error && (
+                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-[10px] font-black uppercase tracking-widest flex items-center gap-3">
+                  <AlertTriangle className="w-4 h-4" /> {error}
                 </div>
-                <div className="text-[10px] font-mono text-emerald-300">
-                  {provisionedReceipt.roleLabel} // Clearance Level {provisionedReceipt.clearance} // {provisionedReceipt.location?.city}
+              )}
+
+              <div className="space-y-3">
+                <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Expected CSV Schema</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {['id', 'userId', 'amount', 'merchant', 'location', 'type', 'timestamp', 'card', 'score', 'status', 'ipAddress', 'device', 'os'].map(field => (
+                    <div key={field} className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/5 text-[9px] font-bold text-slate-400 uppercase tracking-tight">
+                      {field}
+                    </div>
+                  ))}
+                  <button 
+                    onClick={onNavigateToDashboard}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[9px] font-black text-emerald-400 uppercase tracking-tight flex items-center justify-center gap-2 hover:bg-emerald-500/20 transition-all"
+                  >
+                    <LayoutDashboard className="w-3 h-3" /> Dashboard
+                  </button>
                 </div>
               </div>
-            </div>
-            {onActivateAgent && (
-              <button
-                type="button"
-                onClick={() => {
-                  onActivateAgent(provisionedReceipt);
-                  onClose();
-                }}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-[9px] font-black uppercase tracking-widest transition-all active:scale-95"
-              >
-                Switch to Agent Session
-              </button>
-            )}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Full Identity Name</label>
-              <input
-                id="input-provision-agent-name"
-                data-testid="input-provision-agent-name"
-                required
-                type="text"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/60"
-                placeholder="e.g. Agent Alpha"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Secure Email Address</label>
-              <input
-                id="input-provision-agent-email"
-                data-testid="input-provision-agent-email"
-                required
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/60"
-                placeholder="agent@define.ai"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Access Credentials</label>
-                <button
-                  type="button"
-                  onClick={() => setPassword(`SEC-KEY-${Math.random().toString(36).substring(2, 10).toUpperCase()}`)}
-                  className="text-[9px] font-bold text-emerald-400 hover:text-emerald-300 uppercase"
-                >
-                  Generate Key
-                </button>
+            </>
+          ) : (
+            <div className="py-12 text-center animate-in zoom-in-95 duration-500">
+              <div className="w-20 h-20 bg-emerald-500/20 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto mb-6">
+                <CheckCircle2 className="w-10 h-10 text-emerald-400" />
               </div>
-              <input
-                id="input-provision-agent-password"
-                data-testid="input-provision-agent-password"
-                required
-                type="text"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-xs font-mono text-emerald-300 outline-none focus:border-emerald-500/60"
-                placeholder="••••••••••••"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Assigned Role & Clearance</label>
-              <select
-                id="select-provision-agent-role"
-                data-testid="select-provision-agent-role"
-                value={role}
-                onChange={e => setRole(e.target.value as Role)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/60 font-bold"
-              >
-                <option value={Role.SENIOR_ANALYST}>Senior Analyst (Level 4 - Settings Access)</option>
-                <option value={Role.ANALYST}>Forensic Analyst (Level 2)</option>
-                <option value={Role.AUDITOR}>Compliance Auditor (Level 3)</option>
-                <option value={Role.ADMIN}>System Administrator (Level 5)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Operational Hub</label>
-              <select
-                value={city}
-                onChange={e => setCity(e.target.value)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/60 font-bold"
-              >
-                <option value="San Francisco SOC">San Francisco SOC</option>
-                <option value="London Cyber Hub">London Cyber Hub</option>
-                <option value="Neo-Tokyo Node">Neo-Tokyo Node</option>
-                <option value="Zurich Financial Vault">Zurich Financial Vault</option>
-                <option value="Global Command Hub">Global Command Hub</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Security Unit / Group</label>
-              <select
-                value={groupId}
-                onChange={e => setGroupId(e.target.value)}
-                className="w-full bg-black/50 border border-white/10 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/60 font-bold"
-              >
-                <option value="GRP-ALPHA">GRP-ALPHA // Core Forensics</option>
-                <option value="GRP-BETA">GRP-BETA // Threat Intelligence</option>
-                <option value="GRP-GAMMA">GRP-GAMMA // AML & Compliance</option>
-                <option value="GRP-OMEGA">GRP-OMEGA // Zero-Trust Command</option>
-              </select>
-            </div>
-          </div>
-
-          <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={autoSwitch}
-              onChange={e => setAutoSwitch(e.target.checked)}
-              className="rounded border-white/20 bg-black text-emerald-500 focus:ring-0 w-3.5 h-3.5"
-            />
-            <span className="text-xs font-bold text-slate-300">
-              Immediately activate & switch session to this newly provisioned agent
-            </span>
-          </label>
-
-          {error && (
-            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-[10px] font-bold text-center">
-              {error}
+              <h4 className="text-2xl font-black text-white uppercase tracking-tight mb-2">Ingestion Complete</h4>
+              <p className="text-xs text-slate-500 uppercase font-bold tracking-widest">Evidence has been successfully synchronized</p>
             </div>
           )}
+        </div>
 
-          <button
-            id="btn-submit-provision-new-agent"
-            data-testid="btn-submit-provision-new-agent"
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full py-4 bg-emerald-500 text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 disabled:opacity-50"
-          >
-            {isSubmitting ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
-            Authorize & Provision Agent
-          </button>
-        </form>
+        <div className="p-8 bg-white/[0.02] border-t border-white/5 flex gap-3">
+          {!isSuccess ? (
+            <>
+              <button onClick={onClose} className="flex-grow py-4 rounded-2xl bg-white/10 border border-white/20 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white/20 transition-all shadow-lg">Cancel</button>
+              <button 
+                onClick={handleUpload}
+                disabled={!file || isParsing}
+                className={`flex-grow py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg ${!file || isParsing ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-emerald-500 text-black hover:bg-emerald-400 shadow-emerald-500/20'}`}
+              >
+                {isParsing ? "Parsing Evidence..." : "Execute Ingestion"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setIsSuccess(false)} className="flex-grow py-4 rounded-2xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all">Upload More</button>
+              <button 
+                onClick={onNavigateToDashboard}
+                className="flex-grow py-4 rounded-2xl bg-emerald-500 text-black hover:bg-emerald-400 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2"
+              >
+                Go to Dashboard <ArrowRight className="w-4 h-4" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
-        {/* Active Provisioned Agents Roster */}
-        {provisionedAgents.length > 0 && (
-          <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-emerald-400" />
-                Active Provisioned Agents Registry ({provisionedAgents.length})
-              </span>
+const ForensicAnnotationPanel = ({ 
+  transactionId, 
+  initialNotes, 
+  onSave 
+}: { 
+  transactionId: string, 
+  initialNotes: string, 
+  onSave: (notes: string) => void 
+}) => {
+  const [notes, setNotes] = useState(initialNotes);
+  const [isSaving, setIsSaving] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  const [showSavedIndicator, setShowSavedIndicator] = useState(false);
+
+  useEffect(() => {
+    setNotes(initialNotes);
+    setHasChanges(false);
+    setShowSavedIndicator(false);
+  }, [transactionId, initialNotes]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    // Simulate forensic processing delay for visual feedback
+    await new Promise(resolve => setTimeout(resolve, 600));
+    onSave(notes);
+    setIsSaving(false);
+    setHasChanges(false);
+    setShowSavedIndicator(true);
+    setTimeout(() => setShowSavedIndicator(false), 3000);
+  };
+
+  return (
+    <div className="p-5 rounded-2xl bg-white/5 border border-white/10 transition-all duration-300">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col">
+          <h3 className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Forensic Annotation Notes</h3>
+          <span className="text-[8px] font-bold text-slate-600 uppercase tracking-widest mt-1">Supports Multi-Paragraph Analysis</span>
+        </div>
+        <button 
+          onClick={handleSave}
+          disabled={!hasChanges || isSaving}
+          className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${
+            !hasChanges || isSaving 
+              ? 'bg-white/5 text-slate-600 cursor-not-allowed border border-white/5' 
+              : 'bg-emerald-500 text-black hover:bg-emerald-400 shadow-lg shadow-emerald-500/20 border border-emerald-400/20'
+          }`}
+        >
+          {isSaving ? (
+            <RefreshCcw className="w-3 h-3 animate-spin" />
+          ) : (
+            <Save className="w-3 h-3" />
+          )}
+          {isSaving ? 'Saving...' : 'Save Annotation'}
+        </button>
+      </div>
+      <textarea 
+        value={notes} 
+        onChange={(e) => {
+          setNotes(e.target.value);
+          setHasChanges(e.target.value !== initialNotes);
+        }}
+        placeholder="Enter detailed forensic findings, behavioral observations, and investigation notes here... (3-4 paragraphs recommended for full documentation)"
+        className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-emerald-500/50 font-medium min-h-[250px] resize-none placeholder:text-slate-700 leading-relaxed transition-all focus:bg-black/60"
+      />
+      {hasChanges && !isSaving && (
+        <div className="mt-2 flex items-center gap-2 text-[8px] font-bold text-amber-500 uppercase tracking-widest animate-pulse">
+          <AlertCircle className="w-3 h-3" /> Unsaved forensic changes detected
+        </div>
+      )}
+      {showSavedIndicator && (
+        <div className="mt-2 flex items-center gap-2 text-[8px] font-bold text-emerald-500 uppercase tracking-widest animate-in fade-in slide-in-from-bottom-1">
+          <CheckCircle2 className="w-3 h-3" /> Forensic notes synchronized successfully
+        </div>
+      )}
+    </div>
+  );
+};
+
+const AnnotationRepository = ({ 
+  transactions, 
+  onViewDetails,
+  onExport,
+  isExporting,
+  hideClosed,
+  onToggleHideClosed
+}: { 
+  transactions: Transaction[], 
+  onViewDetails: (tx: Transaction) => void,
+  onExport: (txs: Transaction[], filename: string) => void,
+  isExporting: boolean,
+  hideClosed: boolean,
+  onToggleHideClosed: () => void
+}) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filter, setFilter] = useState<string>('ALL');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const annotatedTransactions = transactions.filter(tx => tx.annotation || tx.annotationNotes);
+
+  const filteredTransactions = annotatedTransactions.filter(tx => {
+    const matchesSearch = 
+      tx.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.merchant.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (tx.annotationNotes?.toLowerCase().includes(searchTerm.toLowerCase()));
+    
+    const matchesFilter = filter === 'ALL' || tx.annotation === filter;
+
+    const isClosed = tx.annotation === 'False Positive' || tx.annotation === 'Confirmed Fraud';
+    const matchesClosedFilter = !hideClosed || !isClosed;
+
+    return matchesSearch && matchesFilter && matchesClosedFilter;
+  });
+
+  const toggleSelection = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedIds.size === filteredTransactions.length && filteredTransactions.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredTransactions.map(tx => tx.id)));
+    }
+  };
+
+  const handleExportSelected = () => {
+    const selectedTxs = filteredTransactions.filter(tx => selectedIds.has(tx.id));
+    onExport(selectedTxs, `evidence_vault_export_${new Date().toISOString().split('T')[0]}.csv`);
+  };
+
+  return (
+    <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight">Evidence Vault</h2>
+          <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mt-1">Centralized Annotation Repository</p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-4">
+          {selectedIds.size > 0 && (
+            <div className="flex items-center gap-2 animate-in slide-in-from-right-2">
+              <button 
+                onClick={handleExportSelected}
+                disabled={isExporting}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-500 text-white text-[10px] font-black uppercase tracking-widest hover:bg-blue-400 transition-all shadow-lg shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                Export Selected ({selectedIds.size})
+              </button>
+              <button 
+                onClick={() => setSelectedIds(new Set())}
+                className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-500 hover:text-white hover:bg-rose-500/20 hover:border-rose-500/30 transition-all"
+                title="Clear Selection"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto custom-scrollbar pr-1">
-              {provisionedAgents.map(agent => {
-                const isCurrent = agent.id === currentAnalystId || agent.name === currentAnalystId;
-                return (
-                  <div
-                    key={agent.id}
-                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${
-                      isCurrent
-                        ? 'bg-emerald-500/10 border-emerald-500/30'
-                        : 'bg-black/40 border-white/10'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-black text-white truncate flex items-center gap-1.5">
-                        <span>{agent.name}</span>
-                        <span className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400">
-                          LVL {agent.clearance}
-                        </span>
-                      </div>
-                      <div className="text-[9px] font-mono text-slate-400 truncate">
-                        {agent.roleLabel || agent.role} • {agent.location?.city || 'Global SOC'}
-                      </div>
+          )}
+          <button 
+            onClick={toggleAll}
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all"
+          >
+            {selectedIds.size === filteredTransactions.length && filteredTransactions.length > 0 ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Layers className="w-3.5 h-3.5" />}
+            {selectedIds.size === filteredTransactions.length && filteredTransactions.length > 0 ? 'Deselect All' : 'Select All'}
+          </button>
+          <button 
+            onClick={onToggleHideClosed}
+            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${hideClosed ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
+          >
+            {hideClosed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            {hideClosed ? 'Active Only' : 'All Evidence'}
+          </button>
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+            <input 
+              type="text" 
+              placeholder="Search evidence..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-white/5 border border-white/10 rounded-xl pl-11 pr-4 py-2.5 text-xs text-white outline-none focus:border-emerald-500/50 w-full transition-all"
+            />
+          </div>
+          <select 
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-emerald-500/50 cursor-pointer font-bold uppercase tracking-widest w-full sm:w-auto"
+          >
+            <option value="ALL">All Classifications</option>
+            <option value="False Positive">False Positive</option>
+            <option value="Confirmed Fraud">Confirmed Fraud</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Suspicious">Suspicious</option>
+            <option value="Critical">Critical</option>
+            <option value="Escalation">Escalation</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        {filteredTransactions.length > 0 ? (
+          filteredTransactions.map(tx => (
+            <div 
+              key={tx.id} 
+              onClick={() => toggleSelection(tx.id)}
+              className={`bg-white/5 border rounded-[2rem] p-6 hover:bg-white/[0.07] transition-all group border-l-4 cursor-pointer relative ${selectedIds.has(tx.id) ? 'border-emerald-500 bg-emerald-500/[0.03]' : 'border-white/10 border-l-transparent hover:border-l-emerald-500'}`}
+            >
+              {selectedIds.has(tx.id) && (
+                <div className="absolute top-6 right-6 w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 animate-in zoom-in duration-200">
+                  <Check className="w-4 h-4 text-black" />
+                </div>
+              )}
+              <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                <div className="flex-grow space-y-4">
+                  <div className="flex items-center gap-4">
+                    <div className={`p-3 rounded-2xl ${getClassificationStyle(tx.annotation || 'fallback').bg} ${getClassificationStyle(tx.annotation || 'fallback').border} border shadow-lg`}>
+                      {React.createElement(getClassificationStyle(tx.annotation || 'fallback').icon, { className: `w-5 h-5 ${getClassificationStyle(tx.annotation || 'fallback').color}` })}
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      {onActivateAgent && !isCurrent && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onActivateAgent(agent);
-                            onClose();
-                          }}
-                          className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 text-[8px] font-black uppercase tracking-wider transition-all"
-                        >
-                          Activate
-                        </button>
-                      )}
-                      {isCurrent && (
-                        <span className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 text-[8px] font-black uppercase">
-                          Active
-                        </span>
-                      )}
-                      {onRevokeAgent && !isCurrent && (
-                        <button
-                          type="button"
-                          onClick={() => onRevokeAgent(agent.id)}
-                          className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
-                          title="De-authorize Agent"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                    <div>
+                      <div className="flex items-center gap-3 mb-1">
+                        <span className="text-sm font-black text-white uppercase tracking-tight">{tx.merchant}</span>
+                        <span className="px-2 py-0.5 rounded bg-white/5 text-[9px] font-mono text-slate-500 border border-white/5">#{tx.id}</span>
+                      </div>
+                      <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                        <Clock className="w-3 h-3" /> {new Date(tx.timestamp).toLocaleString()} 
+                        <span className="text-slate-700">•</span>
+                        <Banknote className="w-3 h-3" /> ${tx.amount.toLocaleString()}
+                        <span className="text-slate-700">•</span>
+                        <span className={tx.accountAgeDays < 30 ? 'text-rose-400' : tx.accountAgeDays < 90 ? 'text-amber-400' : ''}>{tx.accountAgeDays}d Age</span>
+                      </div>
                     </div>
                   </div>
-                );
-              })}
+
+                  {tx.annotationNotes && (
+                    <div className="p-5 rounded-2xl bg-black/40 border border-white/5 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500/20" />
+                      <p className="text-xs text-slate-300 leading-relaxed italic">
+                        "{tx.annotationNotes}"
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-4 lg:min-w-[180px]">
+                  <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${getClassificationStyle(tx.annotation || 'fallback').bg} ${getClassificationStyle(tx.annotation || 'fallback').border} ${getClassificationStyle(tx.annotation || 'fallback').color} shadow-sm`}>
+                    {tx.annotation || 'Unclassified'}
+                  </div>
+                  <div className="flex flex-row lg:flex-col gap-2 w-full lg:w-auto">
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onViewDetails(tx);
+                      }}
+                      className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20"
+                    >
+                      Review <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onExport([tx], `evidence_vault_tx_${tx.id}.csv`);
+                      }}
+                      disabled={isExporting}
+                      className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-50 text-[9px] font-black uppercase tracking-widest"
+                      title="Export Evidence"
+                    >
+                      {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      Export
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="py-32 text-center bg-white/5 border border-white/10 rounded-[3rem] border-dashed">
+            <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Database className="w-10 h-10 text-slate-700" />
+            </div>
+            <h3 className="text-2xl font-black text-slate-500 uppercase tracking-tight">No Evidence Found</h3>
+            <p className="text-[10px] text-slate-600 uppercase font-bold tracking-widest max-w-xs mx-auto mt-2">The vault is currently empty or your search parameters returned zero results.</p>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+};
+
+const DataRetentionModal = ({ currentDays, onSave, onClose }: { currentDays: number, onSave: (days: number) => void, onClose: () => void }) => {
+  const [days, setDays] = useState(currentDays);
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="bg-[#101012] border border-white/10 rounded-[2.5rem] w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+        <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+              <Database className="w-6 h-6 text-emerald-400" />
+            </div>
+            <div>
+              <h3 className="text-xl font-black text-white uppercase tracking-tight">Data Retention</h3>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Forensic Archival Policy</p>
             </div>
           </div>
+          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl text-slate-500 hover:text-white transition-all"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="p-8 space-y-8">
+          <div className="space-y-4">
+            <div className="flex justify-between items-end">
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Retention Period</label>
+              <span className="text-2xl font-black text-emerald-500">{days} <span className="text-xs text-slate-500">Days</span></span>
+            </div>
+            <input 
+              type="range" min="30" max="730" step="30" value={days} 
+              onChange={e => setDays(parseInt(e.target.value))}
+              className="w-full h-2 bg-white/5 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+            />
+            <div className="flex justify-between text-[8px] font-black text-slate-600 uppercase tracking-widest">
+              <span>30 Days</span>
+              <span>1 Year</span>
+              <span>2 Years</span>
+            </div>
+          </div>
+          <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
+            <p className="text-[10px] text-emerald-500/70 leading-relaxed italic">
+              "System will automatically purge forensic logs older than {days} days. Ensure compliance with regional data sovereignty protocols."
+            </p>
+          </div>
+        </div>
+        <div className="p-8 bg-white/[0.02] border-t border-white/5 flex gap-3">
+          <button onClick={onClose} className="flex-grow py-4 rounded-2xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all">Cancel</button>
+          <button onClick={() => onSave(days)} className="flex-grow py-4 rounded-2xl bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20">Apply Policy</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AIParametersModal = ({ currentSensitivity, currentAuto, onSave, onClose }: { currentSensitivity: number, currentAuto: boolean, onSave: (s: number, a: boolean) => void, onClose: () => void }) => {
+  const [sensitivity, setSensitivity] = useState(currentSensitivity);
+  const [auto, setAuto] = useState(currentAuto);
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="bg-[#101012] border border-white/10 rounded-[2.5rem] w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+        <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20">
+              <Cpu className="w-6 h-6 text-purple-400" />
+            </div>
+            <div>
+              <h3 className="text-xl font-black text-white uppercase tracking-tight">AI Parameters</h3>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Neural Sensitivity Tuning</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl text-slate-500 hover:text-white transition-all"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="p-8 space-y-8">
+          <div className="space-y-4">
+            <div className="flex justify-between items-end">
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Detection Sensitivity</label>
+              <span className="text-2xl font-black text-purple-500">{sensitivity}%</span>
+            </div>
+            <input 
+              type="range" min="10" max="100" step="5" value={sensitivity} 
+              onChange={e => setSensitivity(parseInt(e.target.value))}
+              className="w-full h-2 bg-white/5 rounded-lg appearance-none cursor-pointer accent-purple-500"
+            />
+            <div className="flex justify-between text-[8px] font-black text-slate-600 uppercase tracking-widest">
+              <span>Conservative</span>
+              <span>Balanced</span>
+              <span>Aggressive</span>
+            </div>
+          </div>
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5">
+            <div>
+              <div className="text-[10px] font-black text-white uppercase tracking-widest mb-1">Auto-Interdiction</div>
+              <div className="text-[9px] text-slate-500 font-bold uppercase">Automated block on high-risk detection</div>
+            </div>
+            <button 
+              onClick={() => setAuto(!auto)}
+              className={`w-12 h-6 rounded-full transition-all relative ${auto ? 'bg-purple-500' : 'bg-white/10'}`}
+            >
+              <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${auto ? 'left-7' : 'left-1'}`} />
+            </button>
+          </div>
+        </div>
+        <div className="p-8 bg-white/[0.02] border-t border-white/5 flex gap-3">
+          <button onClick={onClose} className="flex-grow py-4 rounded-2xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all">Cancel</button>
+          <button onClick={() => onSave(sensitivity, auto)} className="flex-grow py-4 rounded-2xl bg-purple-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-purple-400 transition-all shadow-lg shadow-purple-500/20">Apply Model</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ConnectorConfigModal = ({ connector, onSave, onClose }: { connector: Connector, onSave: (c: Connector) => void, onClose: () => void }) => {
+  const [config, setConfig] = useState(connector.config);
+  const [status, setStatus] = useState(connector.status);
+
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="bg-[#101012] border border-white/10 rounded-[2.5rem] w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+        <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+          <div className="flex items-center gap-4">
+            <div className={`p-3 rounded-2xl bg-black/40 border border-white/5 ${connector.color}`}>
+              {React.createElement(getConnectorIcon(connector.icon), { className: "w-6 h-6" })}
+            </div>
+            <div>
+              <h3 className="text-xl font-black text-white uppercase tracking-tight">{connector.name}</h3>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Configuration Protocol // {connector.version}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl text-slate-500 hover:text-white transition-all"><X className="w-5 h-5" /></button>
+        </div>
+        
+        <div className="p-8 space-y-6">
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Connection Status</label>
+            <div className="grid grid-cols-3 gap-2">
+              {['Connected', 'Standby', 'Disconnected'].map((s) => (
+                <button 
+                  key={s}
+                  onClick={() => setStatus(s as any)}
+                  className={`py-2 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all ${status === s ? 'bg-emerald-500 text-black border-emerald-500' : 'bg-white/5 border-white/5 text-slate-500 hover:bg-white/10'}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">API Endpoint</label>
+            <input 
+              type="text" 
+              value={config.endpoint || ''} 
+              onChange={e => setConfig({ ...config, endpoint: e.target.value })}
+              placeholder="https://api.provider.com/v1"
+              className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-xs text-white focus:bg-white/10 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-700"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Secure API Key</label>
+            <div className="relative">
+              <input 
+                type="password" 
+                value={config.apiKey || ''} 
+                onChange={e => setConfig({ ...config, apiKey: e.target.value })}
+                placeholder="••••••••••••••••"
+                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-xs text-white focus:bg-white/10 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-700"
+              />
+              <Lock className="w-3.5 h-3.5 absolute right-4 top-1/2 -translate-y-1/2 text-slate-600" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Sync Interval (Seconds)</label>
+            <input 
+              type="number" 
+              value={config.syncInterval || 60} 
+              onChange={e => setConfig({ ...config, syncInterval: parseInt(e.target.value) })}
+              className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-xs text-white focus:bg-white/10 focus:border-emerald-500/50 outline-none transition-all"
+            />
+          </div>
+        </div>
+
+        <div className="p-8 bg-white/[0.02] border-t border-white/5 flex gap-3">
+          <button onClick={onClose} className="flex-grow py-4 rounded-2xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-white/10 hover:text-white transition-all">Cancel</button>
+          <button 
+            onClick={() => onSave({ ...connector, status, config })}
+            className="flex-grow py-4 rounded-2xl bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20"
+          >
+            Apply Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ReportingPage = ({ transactions, stats, hideClosed, onToggleHideClosed }: { transactions: Transaction[], stats: DashboardStats, hideClosed: boolean, onToggleHideClosed: () => void }) => {
+  const filteredTransactions = useMemo(() => {
+    if (!hideClosed) return transactions;
+    return transactions.filter(t => t.annotation !== 'False Positive' && t.annotation !== 'Confirmed Fraud');
+  }, [transactions, hideClosed]);
+
+  const statusData = useMemo(() => {
+    const statuses: Record<string, number> = {
+      [TransactionStatus.APPROVED]: 0,
+      [TransactionStatus.FLAGGED]: 0,
+      [TransactionStatus.BLOCKED]: 0,
+    };
+    filteredTransactions.forEach(tx => statuses[tx.status]++);
+    return Object.entries(statuses).map(([name, value]) => ({ name, value }));
+  }, [filteredTransactions]);
+
+  const merchantRiskData = useMemo(() => {
+    const merchants: Record<string, { total: number, blocked: number }> = {};
+    filteredTransactions.forEach(tx => {
+      if (!merchants[tx.merchant]) merchants[tx.merchant] = { total: 0, blocked: 0 };
+      merchants[tx.merchant].total++;
+      if (tx.status === TransactionStatus.BLOCKED) merchants[tx.merchant].blocked++;
+    });
+    return Object.entries(merchants)
+      .map(([name, data]) => ({ 
+        name, 
+        risk: data.total > 0 ? (data.blocked / data.total) * 100 : 0,
+        total: data.total
+      }))
+      .sort((a, b) => b.risk - a.risk)
+      .slice(0, 6);
+  }, [filteredTransactions]);
+
+  const timeSeriesData = useMemo(() => {
+    const now = Date.now();
+    const hours = Array.from({ length: 24 }, (_, i) => {
+      const time = new Date(now - (23 - i) * 3600000);
+      return {
+        time: time.getHours() + ':00',
+        timestamp: time.getTime(),
+        total: 0,
+        blocked: 0,
+        flagged: 0
+      };
+    });
+
+    filteredTransactions.forEach(tx => {
+      const hourIndex = hours.findIndex(h => tx.timestamp >= h.timestamp && tx.timestamp < h.timestamp + 3600000);
+      if (hourIndex !== -1) {
+        hours[hourIndex].total++;
+        if (tx.status === TransactionStatus.BLOCKED) hours[hourIndex].blocked++;
+        if (tx.status === TransactionStatus.FLAGGED) hours[hourIndex].flagged++;
+      }
+    });
+
+    return hours;
+  }, [filteredTransactions]);
+
+  const COLORS = ['#10b981', '#f59e0b', '#ef4444'];
+
+  return (
+    <main className="max-w-[1600px] mx-auto p-6 space-y-8 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight">Intelligence & Reporting</h2>
+          <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mt-1">Real-time Fraud Visualization via Looker Studio</p>
+        </div>
+        <div className="flex items-center gap-3">
+           <button 
+             onClick={onToggleHideClosed}
+             className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${hideClosed ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
+           >
+             {hideClosed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+             {hideClosed ? 'Active Only' : 'All Activities'}
+           </button>
+           <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400">
+             <Clock className="w-3.5 h-3.5 text-emerald-500" /> Last 24 Hours
+           </div>
+           <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20">
+             <Download className="w-3.5 h-3.5" /> Export PDF
+           </button>
+           <button className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white transition-all">
+             <ExternalLink className="w-3.5 h-3.5" /> Open Full Report
+           </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-12 gap-6">
+        {/* Main Trend Chart */}
+        <div className="col-span-12 lg:col-span-8 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+          <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <TrendingUp className="w-4 h-4 text-emerald-500" />
+              </div>
+              <h3 className="text-sm font-black text-white uppercase tracking-widest">Fraud Velocity & Volume</h3>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span className="text-[10px] font-bold text-slate-500 uppercase">Total</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-rose-500" />
+                <span className="text-[10px] font-bold text-slate-500 uppercase">Blocked</span>
+              </div>
+            </div>
+          </div>
+          <div className="h-[400px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={timeSeriesData}>
+                <defs>
+                  <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="colorBlocked" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
+                <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#151518', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '10px' }}
+                  itemStyle={{ fontWeight: 'bold' }}
+                />
+                <Area type="monotone" dataKey="total" stroke="#10b981" fillOpacity={1} fill="url(#colorTotal)" strokeWidth={3} />
+                <Area type="monotone" dataKey="blocked" stroke="#ef4444" fillOpacity={1} fill="url(#colorBlocked)" strokeWidth={3} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Status Distribution */}
+        <div className="col-span-12 lg:col-span-4 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
+              <PieChart className="w-4 h-4 text-blue-500" />
+            </div>
+            <h3 className="text-sm font-black text-white uppercase tracking-widest">Status Distribution</h3>
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={statusData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {statusData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#151518', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '10px' }}
+                />
+                <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '10px', textTransform: 'uppercase', fontWeight: 'bold' }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-8 space-y-4">
+            {statusData.map((item, i) => (
+              <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: COLORS[i] }} />
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{item.name}</span>
+                </div>
+                <span className="text-xs font-black text-white">{item.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Merchant Risk Analysis */}
+        <div className="col-span-12 lg:col-span-6 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <ShoppingBag className="w-4 h-4 text-amber-500" />
+            </div>
+            <h3 className="text-sm font-black text-white uppercase tracking-widest">Merchant Risk Exposure</h3>
+          </div>
+          <div className="h-[300px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={merchantRiskData} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" horizontal={false} />
+                <XAxis type="number" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} width={100} />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#151518', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '10px' }}
+                />
+                <Bar dataKey="risk" fill="#f59e0b" radius={[0, 4, 4, 0]} barSize={20} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* System Health / Stats */}
+        <div className="col-span-12 lg:col-span-6 bg-white/5 border border-white/10 rounded-[2.5rem] p-8 shadow-2xl">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
+              <Zap className="w-4 h-4 text-purple-500" />
+            </div>
+            <h3 className="text-sm font-black text-white uppercase tracking-widest">Operational Intelligence</h3>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+              <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Avg Precision</div>
+              <div className="text-2xl font-black text-white">{stats.accuracy.toFixed(1)}%</div>
+              <div className="mt-2 text-[8px] font-bold text-emerald-500 uppercase tracking-widest flex items-center gap-1">
+                <TrendingUp className="w-2.5 h-2.5" /> +0.4% from yesterday
+              </div>
+            </div>
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+              <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">False Positive Rate</div>
+              <div className="text-2xl font-black text-white">1.8%</div>
+              <div className="mt-2 text-[8px] font-bold text-emerald-500 uppercase tracking-widest flex items-center gap-1">
+                <TrendingUp className="w-2.5 h-2.5" /> -0.2% from yesterday
+              </div>
+            </div>
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+              <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Total Volume</div>
+              <div className="text-2xl font-black text-white">${(stats.volume / 1000).toFixed(1)}k</div>
+              <div className="mt-2 text-[8px] font-bold text-slate-600 uppercase tracking-widest">Last 24 Hours</div>
+            </div>
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+              <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Cases Resolved</div>
+              <div className="text-2xl font-black text-white">{Math.floor(stats.total * 0.4)}</div>
+              <div className="mt-2 text-[8px] font-bold text-emerald-500 uppercase tracking-widest flex items-center gap-1">
+                <CheckCircle2 className="w-2.5 h-2.5" /> 88% SLA compliance
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+};
+
+const CaseManagementPage: React.FC<{
+  cases: Case[];
+  transactions: Transaction[];
+  currentAnalyst: Analyst;
+  groups: Group[];
+  onClaim: (caseId: string) => void;
+  onResolve: (caseId: string, status: CaseStatus) => void;
+  onViewDetails: (tx: Transaction) => void;
+}> = ({ cases, transactions, currentAnalyst, groups, onClaim, onResolve, onViewDetails }) => {
+  const [filter, setFilter] = useState<CaseStatus | 'all'>('all');
+  const [groupFilter, setGroupFilter] = useState<string | 'all'>('all');
+
+  const filteredCases = cases.filter(c => {
+    const statusMatch = filter === 'all' || c.status === filter;
+    const groupMatch = groupFilter === 'all' || c.assignedGroupId === groupFilter;
+    return statusMatch && groupMatch;
+  });
+
+  const getTransaction = (txId: string) => transactions.find(t => t.id === txId);
+
+  return (
+    <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight">Centralized Case Management</h2>
+          <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mt-1">AI-Flagged Evidence Pipeline // Real-Time Collision Prevention</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex bg-white/5 rounded-xl p-1 border border-white/5">
+            {(['all', CaseStatus.OPEN, CaseStatus.IN_PROGRESS, CaseStatus.RESOLVED] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${filter === s ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          <select 
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+            className="bg-white/5 border border-white/5 rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white outline-none focus:border-emerald-500/50"
+          >
+            <option value="all">All Groups</option>
+            {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        {filteredCases.length === 0 ? (
+          <div className="bg-white/5 border border-white/10 rounded-3xl p-20 text-center">
+            <Briefcase className="w-16 h-16 text-slate-700 mx-auto mb-4 opacity-20" />
+            <p className="text-slate-500 uppercase font-bold tracking-widest text-xs">No active cases matching filter</p>
+          </div>
+        ) : (
+          filteredCases.map(c => {
+            const tx = getTransaction(c.transactionId);
+            if (!tx) return null;
+            const isAssignedToMe = c.assignedTo === currentAnalyst.id;
+            const isAssignedToOther = c.assignedTo && c.assignedTo !== currentAnalyst.id;
+            const isAssignedToMyGroup = c.assignedGroupId && currentAnalyst.groupIds?.includes(c.assignedGroupId);
+            const assignedGroup = groups.find(g => g.id === c.assignedGroupId);
+
+            return (
+              <div key={c.id} className={`bg-white/5 border rounded-2xl p-6 transition-all ${isAssignedToMe ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-white/5 hover:border-white/10'}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start gap-6">
+                    <div className={`p-4 rounded-2xl bg-black/40 border ${tx.score > 70 ? 'border-rose-500/30 text-rose-500' : 'border-amber-500/30 text-amber-500'}`}>
+                      <AlertTriangle className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <span className="text-[10px] font-black bg-white/10 text-white px-2 py-0.5 rounded uppercase tracking-widest">{c.id}</span>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-widest ${
+                          c.status === CaseStatus.OPEN ? 'bg-blue-500/20 text-blue-400' :
+                          c.status === CaseStatus.IN_PROGRESS ? 'bg-amber-500/20 text-amber-400' :
+                          'bg-emerald-500/20 text-emerald-400'
+                        }`}>
+                          {c.status.replace('_', ' ')}
+                        </span>
+                        {assignedGroup && (
+                          <span className="text-[10px] font-black bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded uppercase tracking-widest flex items-center gap-1">
+                            <Users className="w-3 h-3" /> {assignedGroup.name}
+                          </span>
+                        )}
+                        {isAssignedToOther && (
+                          <span className="text-[10px] font-black bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded uppercase tracking-widest flex items-center gap-1">
+                            <Lock className="w-3 h-3" /> Locked by {c.assignedTo}
+                          </span>
+                        )}
+                        {isAssignedToMe && (
+                          <span className="text-[10px] font-black bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded uppercase tracking-widest flex items-center gap-1">
+                            <UserCheck className="w-3 h-3" /> Assigned to You
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-lg font-black text-white uppercase tracking-tight mb-1">{tx.merchant}</h3>
+                      <div className="flex items-center gap-4 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                        <span>TXID: {tx.id}</span>
+                        <span>•</span>
+                        <span>Amount: ${tx.amount.toLocaleString()}</span>
+                        <span>•</span>
+                        <span>Risk Score: <span className={tx.score > 70 ? 'text-rose-500' : 'text-amber-500'}>{tx.score}</span></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => onViewDetails(tx)}
+                      className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> View Evidence
+                    </button>
+                    
+                    {c.status === CaseStatus.OPEN && !c.assignedTo && (isAssignedToMyGroup || !c.assignedGroupId) && (
+                      <button
+                        onClick={() => onClaim(c.id)}
+                        className="px-6 py-2 bg-emerald-500 text-black rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:bg-emerald-400 shadow-lg shadow-emerald-500/20"
+                      >
+                        Claim Case
+                      </button>
+                    )}
+
+                    {isAssignedToMe && c.status === CaseStatus.IN_PROGRESS && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => onResolve(c.id, CaseStatus.RESOLVED)}
+                          className="px-4 py-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:bg-emerald-500/30"
+                        >
+                          Resolve
+                        </button>
+                        <button
+                          onClick={() => onResolve(c.id, CaseStatus.ESCALATED)}
+                          className="px-4 py-2 bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:bg-rose-500/30"
+                        >
+                          Escalate
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-6 grid grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-black/20 border border-white/5">
+                    <div className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-2">AI Reasoning</div>
+                    <div className="space-y-1">
+                      {tx.reasons.map((r, i) => (
+                        <div key={i} className="text-[9px] text-slate-400 flex items-center gap-2">
+                          <div className="w-1 h-1 rounded-full bg-emerald-500" /> {r}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-black/20 border border-white/5">
+                    <div className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-2">Forensic Metadata</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <div className="text-[7px] text-slate-600 uppercase font-black">IP Address</div>
+                        <div className="text-[9px] text-slate-400 font-mono">{tx.ipAddress}</div>
+                      </div>
+                      <div>
+                        <div className="text-[7px] text-slate-600 uppercase font-black">Device</div>
+                        <div className="text-[9px] text-slate-400">{tx.device}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-black/20 border border-white/5">
+                    <div className="text-[8px] font-black text-slate-500 uppercase tracking-widest mb-2">Case Timeline</div>
+                    <div className="text-[9px] text-slate-400">
+                      Opened: {new Date(c.openedAt).toLocaleString()}
+                    </div>
+                    <div className="text-[9px] text-slate-400">
+                      Last Update: {new Date(c.updatedAt).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </main>
+  );
+};
+
+const VPCManager: React.FC<{ perimeter: VPCServicePerimeter; onUpdate: (status: VPCServicePerimeter['status']) => void }> = ({ perimeter, onUpdate }) => {
+  return (
+    <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+      <div className="flex items-center justify-between mb-6">
+        <h4 className="text-xs font-black text-white uppercase flex items-center gap-2">
+          <Radar className="w-3.5 h-3.5 text-blue-400" /> VPC Service Controls
+        </h4>
+        <div className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase ${
+          perimeter.status === 'Enforced' ? 'bg-emerald-500/10 text-emerald-500' :
+          perimeter.status === 'Dry Run' ? 'bg-amber-500/10 text-amber-500' :
+          'bg-rose-500/10 text-rose-500'
+        }`}>
+          {perimeter.status}
+        </div>
+      </div>
+      
+      <div className="space-y-4">
+        <div>
+          <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Perimeter Name</div>
+          <div className="text-[10px] text-white font-bold">{perimeter.name}</div>
+        </div>
+
+        <div>
+          <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Restricted Services</div>
+          <div className="flex flex-wrap gap-1 mt-1">
+            {perimeter.restrictedServices.map(service => (
+              <span key={service} className="px-2 py-0.5 bg-blue-500/10 text-blue-400 text-[8px] font-black rounded-md border border-blue-500/20">
+                {service}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Access Levels</div>
+          <div className="text-[9px] text-slate-300 font-mono break-all">{perimeter.accessLevels[0]}</div>
+        </div>
+
+        <div className="pt-4 border-t border-white/5 flex items-center justify-between">
+          <div className="text-[8px] text-slate-500 uppercase font-black">
+            Last Updated: {new Date(perimeter.lastUpdated).toLocaleDateString()}
+          </div>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => onUpdate('Dry Run')}
+              className={`px-3 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all ${perimeter.status === 'Dry Run' ? 'bg-amber-500 text-black' : 'bg-white/5 text-slate-400 hover:bg-white/10'}`}
+            >
+              Dry Run
+            </button>
+            <button 
+              onClick={() => onUpdate('Enforced')}
+              className={`px-3 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all ${perimeter.status === 'Enforced' ? 'bg-emerald-500 text-black' : 'bg-white/5 text-slate-400 hover:bg-white/10'}`}
+            >
+              Enforce
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const IAMManager: React.FC<{ policies: IAMPolicy[]; onUpdate: (role: string, member: string, action: 'add' | 'remove') => void }> = ({ policies, onUpdate }) => {
+  const [newMember, setNewMember] = useState('');
+  const [selectedRole, setSelectedRole] = useState(policies[0]?.role || '');
+
+  return (
+    <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+      <h4 className="text-xs font-black text-white uppercase mb-6 flex items-center gap-2">
+        <UserCheck className="w-3.5 h-3.5 text-purple-400" /> IAM Access Control
+      </h4>
+      
+      <div className="space-y-6">
+        {policies.map(policy => (
+          <div key={policy.role} className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[9px] font-black text-purple-400 uppercase tracking-widest">{policy.role}</span>
+              <span className="text-[8px] text-slate-500 font-bold">{policy.members.length} Members</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {policy.members.map(member => (
+                <div key={member} className="flex items-center gap-2 px-2 py-1 bg-white/5 border border-white/5 rounded-lg group">
+                  <span className="text-[9px] text-slate-300 font-mono">{member}</span>
+                  <button 
+                    onClick={() => onUpdate(policy.role, member, 'remove')}
+                    className="opacity-0 group-hover:opacity-100 text-rose-500 hover:text-rose-400 transition-all"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div className="pt-4 border-t border-white/5 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <select 
+              value={selectedRole}
+              onChange={e => setSelectedRole(e.target.value)}
+              className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-[10px] text-white outline-none focus:border-purple-500/50"
+            >
+              {policies.map(p => <option key={p.role} value={p.role}>{p.role}</option>)}
+            </select>
+            <input 
+              type="text"
+              placeholder="user:email@example.com"
+              value={newMember}
+              onChange={e => setNewMember(e.target.value)}
+              className="bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-[10px] text-white outline-none focus:border-purple-500/50 placeholder:text-slate-700"
+            />
+          </div>
+          <button 
+            onClick={() => {
+              if (newMember) {
+                onUpdate(selectedRole, newMember, 'add');
+                setNewMember('');
+              }
+            }}
+            className="w-full py-2 bg-purple-500/10 hover:bg-purple-500/20 text-purple-500 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all"
+          >
+            Grant Access
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CMEKManager: React.FC<{ config: CMEKConfig; onRotate: () => void }> = ({ config, onRotate }) => {
+  return (
+    <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+      <div className="flex items-center justify-between mb-6">
+        <h4 className="text-xs font-black text-white uppercase flex items-center gap-2">
+          <KeyRound className="w-3.5 h-3.5 text-emerald-400" /> Customer-Managed Encryption Keys (CMEK)
+        </h4>
+        <div className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase ${
+          config.status === 'Active' ? 'bg-emerald-500/10 text-emerald-500' :
+          config.status === 'Rotating' ? 'bg-blue-500/10 text-blue-500 animate-pulse' :
+          'bg-rose-500/10 text-rose-500'
+        }`}>
+          {config.status}
+        </div>
+      </div>
+      
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Provider</div>
+            <div className="text-[10px] text-white font-bold">{config.keyProvider}</div>
+          </div>
+          <div>
+            <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Algorithm</div>
+            <div className="text-[10px] text-white font-bold">{config.encryptionAlgorithm}</div>
+          </div>
+        </div>
+        
+        <div>
+          <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Key URI</div>
+          <div className="text-[9px] text-slate-300 font-mono break-all bg-black/20 p-2 rounded-lg border border-white/5">{config.keyUri}</div>
+        </div>
+
+        <div>
+          <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Service Account</div>
+          <div className="text-[9px] text-slate-300 font-mono break-all">{config.serviceAccount}</div>
+        </div>
+
+        <div className="pt-4 border-t border-white/5 flex items-center justify-between">
+          <div>
+            <div className="text-[8px] text-slate-500 uppercase font-black mb-1">Last Rotation</div>
+            <div className="text-[10px] text-white font-bold">{new Date(config.lastRotation).toLocaleDateString()}</div>
+          </div>
+          <button 
+            onClick={onRotate}
+            disabled={config.status === 'Rotating'}
+            className="px-4 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
+          >
+            {config.status === 'Rotating' ? 'Rotating...' : 'Rotate Key'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SecurityLogViewer: React.FC<{ logs: SecurityLog[] }> = ({ logs }) => {
+  return (
+    <div className="bg-black/40 border border-white/5 rounded-2xl overflow-hidden">
+      <div className="p-4 border-b border-white/5 bg-white/5 flex items-center justify-between">
+        <h3 className="text-[10px] font-black text-white uppercase tracking-widest flex items-center gap-2">
+          <ShieldAlert className="w-3.5 h-3.5 text-rose-500" /> Security Event Audit Log
+        </h3>
+        <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Real-Time Monitoring Active</span>
+      </div>
+      <div className="max-h-[400px] overflow-y-auto font-mono text-[9px]">
+        {logs.length === 0 ? (
+          <div className="p-8 text-center text-slate-600 uppercase font-black italic">No security events recorded</div>
+        ) : (
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-white/5 bg-white/5">
+                <th className="p-3 text-slate-500 uppercase font-black">Timestamp</th>
+                <th className="p-3 text-slate-500 uppercase font-black">Event</th>
+                <th className="p-3 text-slate-500 uppercase font-black">Severity</th>
+                <th className="p-3 text-slate-500 uppercase font-black">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr key={log.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                  <td className="p-3 text-slate-400">{new Date(log.timestamp).toLocaleTimeString()}</td>
+                  <td className="p-3 font-bold text-white uppercase">{log.event}</td>
+                  <td className="p-3">
+                    <span className={`px-2 py-0.5 rounded-full font-black uppercase ${
+                      log.severity === 'CRITICAL' ? 'bg-rose-500/20 text-rose-500' :
+                      log.severity === 'WARNING' ? 'bg-amber-500/20 text-amber-500' :
+                      'bg-emerald-500/20 text-emerald-500'
+                    }`}>
+                      {log.severity}
+                    </span>
+                  </td>
+                  <td className="p-3 text-slate-500 italic">{log.details}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
     </div>
@@ -598,352 +2234,34 @@ const AddUserModal = ({
 };
 
 const App: React.FC = () => {
-  const { theme } = useTheme();
-
   const [currentView, setCurrentView] = useState<View>('FORENSICS');
-  const [isAuthLoading, setIsAuthLoading] = useState(() => {
-    try {
-      return !localStorage.getItem('active_analyst_session');
-    } catch (_err) {
-      return false;
-    }
-  });
-
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [csvBatches, setCsvBatches] = useState<CsvBatch[]>([]);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const [analysis, setAnalysis] = useState<AIAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [detailTab, setDetailTab] = useState<DetailTab>('OVERVIEW');
-  const [txTimelineEvents, setTxTimelineEvents] = useState<Record<string, ForensicTimelineEvent[]>>({});
   const [merchantIntel, setMerchantIntel] = useState<{summary: string; sources: any[]} | null>(null);
   const [isFetchingIntel, setIsFetchingIntel] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(false);
-  const [notificationsEnabled] = useState(true);
-  const [alertThreshold, setAlertThreshold] = useState<number>(50);
-  const [securityAlerts, setSecurityAlerts] = useState<SecurityAlert[]>([]);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set());
   const [selectedTxIds, setSelectedTxIds] = useState<Set<string>>(new Set());
-  const isFirstTxLoadRef = useRef(true);
   const [isExporting, setIsExporting] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({ total: 0, flagged: 0, blocked: 0, accuracy: 98.2, volume: 0 });
   const [securityTip, setSecurityTip] = useState<string>('');
-  const [currentAnalyst, setCurrentAnalyst] = useState<Analyst | null>(() => {
-    try {
-      const saved = localStorage.getItem('active_analyst_session');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.id) return parsed;
-      }
-    } catch (_err) {
-      /* ignore storage read error */
-    }
-    return null;
-  });
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [showAddUserModal, setShowAddUserModal] = useState(false);
-  const [showAdminModal, setShowAdminModal] = useState(false);
-  const [adminModalInitialTab, setAdminModalInitialTab] = useState<AdminModalTab>('PROVISION_AGENT');
-  const isAdminSpaceAllowed = isAuthorizedForAdminSpace(currentAnalyst);
-  const openAdminModal = (tab: AdminModalTab = 'PROVISION_AGENT') => {
-    setAdminModalInitialTab(tab);
-    setShowAdminModal(true);
-  };
-  const [provisionedAnalysts, setProvisionedAnalysts] = useState<Analyst[]>(() => {
-    try {
-      const saved = localStorage.getItem('provisioned_analysts_registry');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      /* ignore storage read error */
-    }
-    return AUTHORIZED_OPERATORS.map(op => ({
-      id: op.id,
-      name: op.name,
-      role: op.role,
-      roleLabel: op.roleLabel,
-      clearance: op.clearance,
-      avatarColor: op.avatarColor,
-      groupIds: op.groupIds,
-      location: op.location
-    }));
-  });
-  const [isPolicyDesignerOpen, setIsPolicyDesignerOpen] = useState(false);
-  const [isProposeTagOpen, setIsProposeTagOpen] = useState(false);
-  const [isSandboxShellOpen, setIsSandboxShellOpen] = useState(false);
-  const [dlpEvents, setDlpEvents] = useState<DlpEvent[]>([]);
-  const [, setKeystrokeBuffer] = useState('');
-  
-  // Layered Defense states
-  const [securityLogs, setSecurityLogs] = useState<SecurityLog[]>([]);
-  const [isIntegrityCheckRunning, setIsIntegrityCheckRunning] = useState(false);
-  const [integrityAlerts, setIntegrityAlerts] = useState<string[]>([]);
-  const [modelHealth, setModelHealth] = useState<'Optimal' | 'Degraded' | 'Attacked'>('Optimal');
-  const [guardrailTriggers, setGuardrailTriggers] = useState(0);
-  const [malwareEvents, setMalwareEvents] = useState<MalwareEvent[]>([]);
-  const [isScanningMalware, setIsScanningMalware] = useState(false);
-  const [avConfig, setAvConfig] = useState<AntivirusConfig>({
-    liveProtection: true,
-    heuristicScanning: true,
-    cloudAssisted: true,
-    autoQuarantine: true,
-    scanInterval: 60,
-    engineVersion: 'Cortex-AV v4.2.0',
-    databaseVersion: '2026.05.06.12'
-  });
-  const [intrusionEvents, setIntrusionEvents] = useState<IntrusionEvent[]>([]);
-  const [isSimulatingIntrusion, setIsSimulatingIntrusion] = useState(false);
-  const [idsRules, setIdsRules] = useState<IdsRule[]>([]);
-
-  const [threatActors, setThreatActors] = useState<ThreatActor[]>([]);
-
-  const [cmekConfig, setCmekConfig] = useState<CMEKConfig>({
-    keyProvider: 'Google Cloud KMS',
-    keyUri: 'projects/define-aplus/locations/global/keyRings/forensics-ring/cryptoKeys/primary-key',
-    serviceAccount: 'cmek-manager@define-aplus.iam.gserviceaccount.com',
-    status: 'Active',
-    lastRotation: Date.now() - (86400000 * 45), // 45 days ago
-    rotationPeriodDays: 90,
-    encryptionAlgorithm: 'AES-256-GCM'
-  });
-
-  const [vpcPerimeter, setVpcPerimeter] = useState<VPCServicePerimeter>({
-    id: 'sp-forensics-perimeter',
-    name: 'Forensics Data Perimeter',
-    status: 'Enforced',
-    resources: ['projects/define-aplus'],
-    restrictedServices: ['storage.googleapis.com', 'bigquery.googleapis.com', 'logging.googleapis.com', 'crypto.googleapis.com', 'cloudkms.googleapis.com'],
-    accessLevels: ['accessPolicies/define-aplus/accessLevels/corp_network'],
-    lastUpdated: Date.now() - 86400000
-  });
-
-  const [iamPolicies, setIamPolicies] = useState<IAMPolicy[]>([]);
-
-  const [amlCases, setAmlCases] = useState<AmlCase[]>([]);
-  console.log('AML Cases active:', amlCases.length); // Avoid unused warning
-  const [isCleaningThreats, setIsCleaningThreats] = useState<boolean>(false);
-  const [showCleanThreatsModal, setShowCleanThreatsModal] = useState<boolean>(false);
-  const [velocityViewMode, setVelocityViewMode] = useState<'chart' | 'intensity' | 'trend7d' | 'heatmap' | 'histogram' | 'map'>('chart');
-  const [isFullscreenVelocity, setIsFullscreenVelocity] = useState<boolean>(false);
-  const [velocityRefreshInterval, setVelocityRefreshInterval] = useState<'5s' | '10s' | '30s' | 'manual'>('10s');
-  const [velocityRiskFilter, setVelocityRiskFilter] = useState<'ALL' | 'CRITICAL' | 'HIGH' | 'STANDARD'>('ALL');
-  const [velocityThresholdScore, setVelocityThresholdScore] = useState<number>(70);
-  const [velocityThresholdVolume, setVelocityThresholdVolume] = useState<number>(5);
-  const [isVelocityThresholdEnabled, setIsVelocityThresholdEnabled] = useState<boolean>(true);
-  const [showVelocityThresholdPopover, setShowVelocityThresholdPopover] = useState<boolean>(false);
-  const [velocityNotifyChannel, setVelocityNotifyChannel] = useState<'email' | 'slack' | 'both'>('both');
-  const [autoNotifyOnThreshold, setAutoNotifyOnThreshold] = useState<boolean>(true);
-  const [customN8nWebhookUrl, setCustomN8nWebhookUrl] = useState<string>('');
-  const [isDispatchingN8nAlert, setIsDispatchingN8nAlert] = useState<boolean>(false);
-  const [n8nAlertStatusMsg, setN8nAlertStatusMsg] = useState<string | null>(null);
-  const [lastN8nAutoAlertTime, setLastN8nAutoAlertTime] = useState<number>(0);
-  const [isGeneratingPdfReport, setIsGeneratingPdfReport] = useState<boolean>(false);
-  const [isGeneratingLedgerPdf, setIsGeneratingLedgerPdf] = useState<boolean>(false);
-  const [isGeneratingEvidenceReport, setIsGeneratingEvidenceReport] = useState<boolean>(false);
-  const [copiedMetadata, setCopiedMetadata] = useState<boolean>(false);
-  const [showEvidenceShareModal, setShowEvidenceShareModal] = useState<boolean>(false);
-  const [isManualRefreshing, setIsManualRefreshing] = useState<boolean>(false);
-  const [lastVelocityRefreshTime, setLastVelocityRefreshTime] = useState<number>(Date.now());
-  console.log('Last velocity refresh:', lastVelocityRefreshTime); // avoid unused warning
-
-  const velocityFilteredTransactions = useMemo(() => {
-    if (velocityRiskFilter === 'CRITICAL') {
-      return transactions.filter(tx => tx.score >= 80 || tx.status === TransactionStatus.BLOCKED || tx.status === 'blocked');
-    }
-    if (velocityRiskFilter === 'HIGH') {
-      return transactions.filter(tx => (tx.score >= 60 && tx.score < 80) || tx.status === TransactionStatus.FLAGGED || tx.status === 'flagged');
-    }
-    if (velocityRiskFilter === 'STANDARD') {
-      return transactions.filter(tx => tx.score < 60 && tx.status !== TransactionStatus.BLOCKED && tx.status !== 'blocked' && tx.status !== TransactionStatus.FLAGGED && tx.status !== 'flagged');
-    }
-    return transactions;
-  }, [transactions, velocityRiskFilter]);
-
-  const [amlStats, setAmlStats] = useState<AmlStats>({
-    activeInvestigations: 0,
-    sarFiledCount: 0,
-    totalLaunderingRisk: 0,
-    flaggedVolume: 0
-  });
-
-  const handleUpdateAmlCase = (caseId: string, status: AmlCase['status']) => {
-    const updatedCase = amlCases.find(c => c.id === caseId);
-    if (!updatedCase) return;
-
-    const newCaseData = { 
-      ...updatedCase, 
-      status, 
-      updatedAt: Date.now(), 
-      assignedAnalyst: currentAnalyst?.id,
-      notes: [...updatedCase.notes, `Status changed to ${status} by ${currentAnalyst?.name}`] 
-    };
-
-    setAmlCases(prev => prev.map(c => c.id === caseId ? newCaseData : c));
-    addSecurityLog('AML_STATUS_CHANGE', 'INFO', `AML Case ${caseId} status changed to ${status} by ${currentAnalyst?.id}`);
-    addLog(`AML Compliance: Case ${caseId} updated to ${status}.`);
-
-    if (auth.currentUser) {
-      setDoc(doc(db, 'aml_cases', caseId), newCaseData)
-        .catch(err => handleFirestoreError(err, OperationType.UPDATE, `aml_cases/${caseId}`));
-    }
-  };
-
-  const handleProvisionAgent = async (userData: any): Promise<Analyst> => {
-    const selectedRole: Role = userData.role || Role.SENIOR_ANALYST;
-    const clearance =
-      selectedRole === Role.ADMIN
-        ? 5
-        : selectedRole === Role.SENIOR_ANALYST
-          ? 4
-          : selectedRole === Role.AUDITOR
-            ? 3
-            : 2;
-    const roleLabel =
-      selectedRole === Role.ADMIN
-        ? 'Chief Security Officer'
-        : selectedRole === Role.SENIOR_ANALYST
-          ? 'Senior Analyst'
-          : selectedRole === Role.AUDITOR
-            ? 'Compliance Auditor'
-            : 'Forensic Analyst';
-    const avatarColor =
-      selectedRole === Role.ADMIN
-        ? 'from-purple-500 to-indigo-600'
-        : selectedRole === Role.SENIOR_ANALYST
-          ? 'from-emerald-500 to-teal-700'
-          : selectedRole === Role.AUDITOR
-            ? 'from-amber-500 to-orange-600'
-            : 'from-blue-500 to-indigo-600';
-
-    const newAgentId = `AGT-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-    const newAgent: Analyst = {
-      id: newAgentId,
-      name: (userData.name || 'Agent Prime').trim(),
-      role: selectedRole,
-      roleLabel,
-      title: roleLabel,
-      clearance,
-      avatarColor,
-      sessionToken: `TOK-${Math.random().toString(36).substring(2, 10).toUpperCase()}`,
-      groupIds: [userData.groupId || 'GRP-ALPHA'],
-      location: {
-        city: userData.city || 'San Francisco SOC',
-        coords: { lat: 37.7749, lng: -122.4194 }
-      }
-    };
-
-    setProvisionedAnalysts(prev => {
-      const updated = [newAgent, ...prev];
-      try {
-        localStorage.setItem('provisioned_analysts_registry', JSON.stringify(updated));
-      } catch {
-        /* ignore storage quota error */
-      }
-      return updated;
-    });
-
-    if (auth.currentUser) {
-      setDoc(doc(db, 'analysts', newAgent.id), newAgent).catch(err =>
-        handleFirestoreError(err, OperationType.CREATE, `analysts/${newAgent.id}`)
-      );
-    }
-
-    addLog(`SEC_OPS: Provisioned new agent identity: ${newAgent.name} (${newAgent.id} // ${roleLabel}, Clearance LVL ${clearance}).`);
-    addSecurityLog('AGENT_PROVISIONED', 'INFO', `New agent identity ${newAgent.name} (${userData.email || newAgent.id}) authorized with role ${roleLabel} (LVL ${clearance}) by ${currentAnalyst?.name || 'SYSTEM'}`);
-
-    if (userData.autoSwitch) {
-      setCurrentAnalyst(newAgent);
-      try {
-        localStorage.setItem('active_analyst_session', JSON.stringify(newAgent));
-      } catch {
-        /* ignore storage error */
-      }
-      addLog(`SESSION_SWITCH: Active operator session switched to newly provisioned agent ${newAgent.name}.`);
-    }
-
-    return newAgent;
-  };
-
-  const handleActivateProvisionedAgent = (agent: Analyst) => {
-    setCurrentAnalyst(agent);
-    try {
-      localStorage.setItem('active_analyst_session', JSON.stringify(agent));
-    } catch {
-      /* ignore storage error */
-    }
-    addLog(`SESSION_SWITCH: Activated operator profile ${agent.name} (${agent.roleLabel || agent.role} // Clearance LVL ${agent.clearance}).`);
-    addSecurityLog('AGENT_SESSION_ACTIVATED', 'INFO', `Switched active operator session to ${agent.name} (${agent.id})`);
-  };
-
-  const handleRevokeProvisionedAgent = (agentId: string) => {
-    setProvisionedAnalysts(prev => {
-      const updated = prev.filter(a => a.id !== agentId);
-      try {
-        localStorage.setItem('provisioned_analysts_registry', JSON.stringify(updated));
-      } catch {
-        /* ignore storage error */
-      }
-      return updated;
-    });
-    if (auth.currentUser) {
-      deleteDoc(doc(db, 'analysts', agentId)).catch(err =>
-        handleFirestoreError(err, OperationType.DELETE, `analysts/${agentId}`)
-      );
-    }
-    addLog(`SEC_OPS: De-authorized agent identity ${agentId} from active registry.`);
-    addSecurityLog('AGENT_REVOKED', 'WARNING', `Revoked agent identity ${agentId}`);
-  };
-
-  const handleFileSar = (caseId: string) => {
-    const updatedCase = amlCases.find(c => c.id === caseId);
-    if (!updatedCase) return;
-
-    const newCaseData = { 
-      ...updatedCase, 
-      status: 'SAR Filed' as const, 
-      updatedAt: Date.now(), 
-      assignedAnalyst: currentAnalyst?.id,
-      notes: [...updatedCase.notes, `SAR File submitted to FinCEN by ${currentAnalyst?.name}`] 
-    };
-
-    setAmlCases(prev => prev.map(c => c.id === caseId ? newCaseData : c));
-    setAmlStats(prev => ({ ...prev, sarFiledCount: prev.sarFiledCount + 1 }));
-    addSecurityLog('AML_SAR_FILED', 'CRITICAL', `Suspicious Activity Report (SAR) filed for Case ${caseId} by ${currentAnalyst?.id}`);
-    addLog(`REGULATORY ALERT: SAR filed for ${caseId}. FinCEN portal updated.`);
-
-    if (auth.currentUser) {
-      setDoc(doc(db, 'aml_cases', caseId), newCaseData)
-        .catch(err => handleFirestoreError(err, OperationType.UPDATE, `aml_cases/${caseId}`));
-    }
-  };
-
-  const [uebaProfiles, setUebaProfiles] = useState<UserBehaviorProfile[]>([]);
-  const [uebaAnomalies, setUebaAnomalies] = useState<BehavioralAnomaly[]>([]);
-  const [uebaStats, setUebaStats] = useState<UebaStats>({
-    activeUsers: 0,
-    flaggedEntities: 0,
-    anomalyDistribution: {},
-    riskHeatmap: []
-  });
-
-  const [groups] = useState<Group[]>([]);
-
+  const [currentAnalyst, setCurrentAnalyst] = useState<Analyst | null>(null);
+  const [groups, setGroups] = useState<Group[]>([
+    { id: 'GRP-ALPHA', name: 'Alpha Forensic Unit', description: 'Primary investigative unit for high-value transactions.', members: ['ANALYST-07'], roles: ['analyst'], createdAt: Date.now() - 86400000 * 30 },
+    { id: 'GRP-BETA', name: 'Beta Behavioral Unit', description: 'Specialized unit for behavioral biometrics and drift analysis.', members: [], roles: ['analyst'], createdAt: Date.now() - 86400000 * 15 },
+    { id: 'GRP-ADMIN', name: 'Security Directors', description: 'System-wide administrative control and oversight.', members: ['ADMIN-01'], roles: ['administrator'], createdAt: Date.now() - 86400000 * 60 },
+    { id: 'GRP-AUDIT', name: 'Compliance Auditors', description: 'External and internal compliance auditing group.', members: ['AUDITOR-03'], roles: ['auditor'], createdAt: Date.now() - 86400000 * 45 },
+  ]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [siemExternalQuery, setSiemExternalQuery] = useState<string>('');
-  const [siemSelectedEventId, setSiemSelectedEventId] = useState<string | null>(null);
   const [filterClassification, setFilterClassification] = useState<string | null>(null);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [hideClosed, setHideClosed] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
   const typeDropdownRef = useRef<HTMLDivElement>(null);
-  const [ledgerGroupBy, setLedgerGroupBy] = useState<'none' | 'merchant' | 'accountNumber' | 'activityType' | 'status'>('none');
-  const [collapsedGroupKeys, setCollapsedGroupKeys] = useState<Record<string, boolean>>({});
-  const [isGroupByDropdownOpen, setIsGroupByDropdownOpen] = useState(false);
-  const groupByDropdownRef = useRef<HTMLDivElement>(null);
-  const [isSearchDropdownOpen, setIsSearchDropdownOpen] = useState(false);
-  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const [terminalLogs, setTerminalLogs] = useState<string[]>([]);
   const [loginName, setLoginName] = useState('');
@@ -951,353 +2269,144 @@ const App: React.FC = () => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showManualLogin, setShowManualLogin] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [malwareAlerts, setMalwareAlerts] = useState<MalwareAlert[]>(INITIAL_MALWARE_ALERTS);
+  const [idsEvents, setIdsEvents] = useState<IdsIpsEvent[]>(INITIAL_IDS_EVENTS);
+  const [dlpIncidents, setDlpIncidents] = useState<DlpIncident[]>(INITIAL_DLP_INCIDENTS);
+  const [uebaEntities, setUebaEntities] = useState<UebaEntity[]>(INITIAL_UEBA_ENTITIES);
+  const [threatIntel, setThreatIntel] = useState<ThreatIntelIndicator[]>(INITIAL_THREAT_INTEL);
+  const [amlAlerts, setAmlAlerts] = useState<AmlAlert[]>(INITIAL_AML_ALERTS);
+  const [baseMuleAccounts, setBaseMuleAccounts] = useState<MuleAccountProfile[]>(INITIAL_MULE_ACCOUNTS);
+  const [muleRings, setMuleRings] = useState<MuleRingCluster[]>(INITIAL_MULE_RINGS);
+  const [muleThresholds, setMuleThresholds] = useState<MuleDetectionThresholds>(DEFAULT_MULE_THRESHOLDS);
+  const [apiEndpoints, setApiEndpoints] = useState<ApiEndpointRecord[]>(INITIAL_API_ENDPOINTS);
+  const [siemRules, setSiemRules] = useState<SiemCorrelationRule[]>(DEFAULT_SIEM_CORRELATION_RULES);
+  const [containedIncidentIds, setContainedIncidentIds] = useState<Set<string>>(new Set());
+  const [escalatedIncidentCases, setEscalatedIncidentCases] = useState<Record<string, string>>({});
+  const [siemPivotQuery, setSiemPivotQuery] = useState('');
+  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<RecentSearchEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem('define_recent_searches');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .map((item: unknown): RecentSearchEntry | null => {
+          if (typeof item === 'string' && item.trim()) {
+            return { query: item.trim(), timestamp: Date.now() };
+          }
+          if (item && typeof item === 'object' && typeof (item as RecentSearchEntry).query === 'string') {
+            const entry = item as RecentSearchEntry;
+            return {
+              query: entry.query.trim(),
+              timestamp: Number(entry.timestamp) || Date.now(),
+              resultCount: typeof entry.resultCount === 'number' ? entry.resultCount : undefined,
+            };
+          }
+          return null;
+        })
+        .filter((item): item is RecentSearchEntry => Boolean(item && item.query))
+        .slice(0, 12);
+    } catch {
+      return [];
+    }
+  });
+  const [toastAlerts, setToastAlerts] = useState<ActiveToastAlert[]>([]);
+  const globalSearchContainerRef = useRef<HTMLDivElement>(null);
+
+  const pushToastAlert = useCallback((alert: Omit<ActiveToastAlert, 'id'>) => {
+    const id = `TOAST-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToastAlerts((prev) => [{ ...alert, id }, ...prev].slice(0, 4));
+  }, []);
+
+  const dismissToastAlert = useCallback((id: string) => {
+    setToastAlerts((prev) => prev.filter((a) => a.id !== id));
+  }, []);
 
   const addLog = useCallback((msg: string) => {
     setTerminalLogs(prev => [`${new Date().toLocaleTimeString([], { hour12: false })} > ${msg}`, ...prev].slice(0, 10));
   }, []);
 
   const addSecurityLog = useCallback((event: string, severity: 'INFO' | 'WARNING' | 'CRITICAL', details: string) => {
-    const logId = `SEC-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
     const newLog: SecurityLog = {
-      id: logId,
+      id: `SEC-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
       timestamp: Date.now(),
       event,
       severity,
-      analystId: currentAnalyst?.id || auth.currentUser?.uid || 'SYSTEM',
+      analystId: currentAnalyst?.id,
       details,
-      ipAddress: '127.0.0.1'
+      ipAddress: '10.0.0.14'
     };
-    setSecurityLogs(prev => [newLog, ...prev].slice(0, 100));
+    setSecurityLogs(prev => [newLog, ...prev].slice(0, 150));
+    void persistAuditLogToFirestore({
+      id: newLog.id,
+      event: newLog.event,
+      severity: newLog.severity,
+      details: newLog.details,
+      source: 'SECURITY_AUDIT',
+    });
     if (severity === 'CRITICAL') {
       addLog(`SECURITY_ALERT: ${event} - ${details}`);
     }
-
-    // Persist to Firestore only if an authenticated Firebase user is active
-    if (auth.currentUser && !isAuthLoading) {
-      setDoc(doc(db, 'security_logs', logId), {
-        ...newLog,
-        timestamp: Timestamp.now().toMillis()
-      }).catch(err => {
-        handleFirestoreError(err, OperationType.CREATE, `security_logs/${logId}`);
-      });
-    }
-  }, [currentAnalyst, addLog, isAuthLoading]);
-
-  const triggerVelocityRefresh = useCallback(() => {
-    setIsManualRefreshing(true);
-    const nextTx = Math.random() < 0.85 ? generateValidTransaction() : generateTransaction();
-    const nextTxWithOwner = { ...nextTx, analystId: currentAnalyst?.id || 'SYSTEM' };
-
-    setTransactions(prev => [nextTxWithOwner, ...prev]);
-    setLastVelocityRefreshTime(Date.now());
-    addLog(`VELOCITY_REFRESH: Activity Velocity snapshot updated.`);
-
-    if (auth.currentUser) {
-      setDoc(doc(db, 'transactions', nextTxWithOwner.id), nextTxWithOwner)
-        .then(() => {
-          setLastVelocityRefreshTime(Date.now());
-        })
-        .catch(e => handleFirestoreError(e, OperationType.CREATE, 'transactions'))
-        .finally(() => {
-          setTimeout(() => setIsManualRefreshing(false), 600);
-        });
-    } else {
-      setTimeout(() => setIsManualRefreshing(false), 600);
-    }
   }, [currentAnalyst, addLog]);
 
-  const handleResetVelocityView = useCallback(() => {
-    setVelocityRiskFilter('ALL');
-    setVelocityViewMode('chart');
-    setVelocityRefreshInterval('10s');
-    setIsFullscreenVelocity(false);
-    setVelocityThresholdScore(70);
-    setVelocityThresholdVolume(5);
-    setIsVelocityThresholdEnabled(true);
-    setShowVelocityThresholdPopover(false);
-    setAutoNotifyOnThreshold(true);
-    setVelocityNotifyChannel('both');
-    setN8nAlertStatusMsg(null);
-    addLog('VELOCITY_RESET: Activity Velocity risk filters, thresholds, and notification settings reset to defaults.');
-  }, [addLog]);
+  useEffect(() => {
+    void testConnection();
+    const unsubscribe = onAuthStateChanged(auth, (authUser) => {
+      setFirebaseUser(authUser);
+      if (authUser) {
+        void syncUserProfile(authUser);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
-    if (velocityRefreshInterval === 'manual') return;
-    if (isAuthLoading || !currentAnalyst) return;
-
-    const intervalMs = velocityRefreshInterval === '5s' ? 5000 : velocityRefreshInterval === '30s' ? 30000 : 10000;
-
-    const timer = setInterval(() => {
-      const nextTx = Math.random() < 0.85 ? generateValidTransaction() : generateTransaction();
-      const nextTxWithOwner = { ...nextTx, analystId: currentAnalyst.id };
-
-      setTransactions(prev => [nextTxWithOwner, ...prev].slice(0, 100));
-      setLastVelocityRefreshTime(Date.now());
-
-      if (auth.currentUser) {
-        setDoc(doc(db, 'transactions', nextTxWithOwner.id), nextTxWithOwner)
-          .catch(e => handleFirestoreError(e, OperationType.CREATE, 'transactions'));
+    const handleGlobalShortcuts = (e: KeyboardEvent) => {
+      if ((e.altKey && e.key.toLowerCase() === 's') || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setIsGlobalSearchOpen(true);
       }
-    }, intervalMs);
-
-    return () => clearInterval(timer);
-  }, [velocityRefreshInterval, currentAnalyst, isAuthLoading]);
-
-  const handleMalwareScan = useCallback(async () => {
-    setIsScanningMalware(true);
-    addLog('AV_ENGINE: Starting deep system artifact analysis...');
-    addSecurityLog('MALWARE_SCAN_INITIATED', 'INFO', `${currentAnalyst?.id} initiated manual system scan.`);
-    
-    await new Promise(resolve => setTimeout(resolve, 3500));
-    
-    // Simulate finding malware on first scan or randomly
-    const foundMalware = Math.random() > 0.5;
-    
-    if (foundMalware) {
-      const threat: MalwareEvent = {
-        id: `THREAT-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-        timestamp: Date.now(),
-        fileName: Math.random() > 0.5 ? 'kernel_hook_debug.vxd' : 'unrecognized_daemon_v4.exe',
-        status: 'Infected',
-        threatType: Math.random() > 0.5 ? 'Rootkit.Stealth.V2' : 'Trojan.Backdoor.Win32',
-        severity: 'Critical',
-        hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-        actionTaken: avConfig.autoQuarantine ? 'Interdicted & Quarantined' : 'Logged Only',
-        engineUsed: 'Cortex Heuristic Engine',
-        detectionMethod: avConfig.heuristicScanning ? 'Heuristic' : 'Signature',
-        remediationStatus: avConfig.autoQuarantine ? 'Completed' : 'Pending'
-      };
-      
-      setMalwareEvents(prev => [threat, ...prev]);
-      addSecurityLog('MALWARE_DETECTED', 'CRITICAL', `Malicious signature ${threat.threatType} detected in system memory. Action: ${threat.actionTaken}.`);
-      addLog(`FATAL_ERROR: Malware detected! ${threat.fileName} has been ${avConfig.autoQuarantine ? 'neutralized' : 'flagged'}.`);
-      
-      // Update platform health
-      if (threat.severity === 'Critical') {
-        setModelHealth('Attacked');
+    };
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (globalSearchContainerRef.current && !globalSearchContainerRef.current.contains(e.target as Node)) {
+        setIsGlobalSearchOpen(false);
       }
-    } else {
-      addLog('AV_ENGINE: Scan complete. No infection signatures detected.');
-      addSecurityLog('MALWARE_SCAN_COMPLETE', 'INFO', 'System scan finished: No threats found.');
-    }
-    
-    setIsScanningMalware(false);
-  }, [currentAnalyst, addLog, addSecurityLog, avConfig]);
-
-  const toggleAvConfig = (key: keyof AntivirusConfig) => {
-    let newVal = false;
-    setAvConfig(prev => {
-      const currentVal = (() => {
-        switch (key) {
-          case 'liveProtection': return prev.liveProtection;
-          case 'heuristicScanning': return prev.heuristicScanning;
-          case 'cloudAssisted': return prev.cloudAssisted;
-          case 'autoQuarantine': return prev.autoQuarantine;
-          case 'scanInterval': return prev.scanInterval;
-          case 'engineVersion': return prev.engineVersion;
-          case 'databaseVersion': return prev.databaseVersion;
-          default: return false;
-        }
-      })();
-      newVal = !currentVal;
-      return { ...prev, [key]: newVal };
-    });
-    // Side effects outside the state updater
-    addLog(`AV_CONFIG: ${String(key)} is now ${newVal ? 'ENABLED' : 'DISABLED'}.`);
-    addSecurityLog('AV_CONFIG_CHANGE', 'INFO', `${currentAnalyst?.id || 'SYSTEM'} changed AV configuration: ${String(key)}=${newVal}`);
-  };
-
-  const handleRemoveMalware = useCallback(async (id: string) => {
-    const event = malwareEvents.find(e => e.id === id);
-    if (!event) return;
-
-    addLog(`AV_ENGINE: Initiating removal of ${event.fileName}...`);
-    addSecurityLog('MALWARE_REMOVAL_INITIATED', 'WARNING', `Removal of ${event.fileName} (${event.id}) initiated by ${currentAnalyst?.id}.`);
-
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    setMalwareEvents(prev => prev.map(e => e.id === id ? {
-      ...e,
-      status: 'Clean' as const,
-      actionTaken: 'Threat Neutralized & System Sanitized',
-      timestamp: Date.now()
-    } : e));
-
-    addLog(`AV_ENGINE: ${event.fileName} successfully removed.`);
-    addSecurityLog('MALWARE_REMOVAL_SUCCESS', 'INFO', `${event.fileName} removed from system.`);
-    
-    // Check if any infected items remain
-    setMalwareEvents(current => {
-        const remainingInfected = current.filter(e => e.status === 'Infected' || e.status === 'Quarantined').length;
-        if (remainingInfected === 0) {
-            setModelHealth('Optimal');
-        }
-        return current;
-    });
-  }, [malwareEvents, currentAnalyst, addLog, addSecurityLog]);
-
-  const handleSimulateIntrusion = useCallback(async () => {
-    setIsSimulatingIntrusion(true);
-    addLog('IDS/IPS: Analyzing real-time packet stream for anomalies...');
-    
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    
-    const intrusionTypes: IntrusionEvent['type'][] = ['Brute Force', 'Port Scan', 'Lateral Movement', 'DDoS', 'SQL Injection', 'Unauthorized Access'];
-    const selectedType = intrusionTypes[Math.floor(Math.random() * intrusionTypes.length)];
-    const sourceIps = ['192.168.1.45', '10.0.0.122', '45.77.12.8', '88.192.34.21', '172.16.0.4'];
-    const targets = ['/api/auth/login', '/db/fraud_transactions', 'internal_service_alpha', 'analytics_engine_v2', '/admin/settings'];
-    
-    const event: IntrusionEvent = {
-        id: `IDS-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-        timestamp: Date.now(),
-        type: selectedType,
-        sourceIp: sourceIps[Math.floor(Math.random() * sourceIps.length)],
-        targetResource: targets[Math.floor(Math.random() * targets.length)],
-        severity: Math.random() > 0.5 ? 'Critical' : 'High',
-        status: Math.random() > 0.3 ? 'Blocked' : 'Mitigated',
-        details: `Anomaly detected in packet payload. Signature matches known ${selectedType} pattern. Action enforced by platform IPS.`
     };
-    
-    const mapSeverity = (sev: string): 'INFO' | 'WARNING' | 'CRITICAL' => {
-      const s = sev.toLowerCase();
-      if (s === 'critical') return 'CRITICAL';
-      if (s === 'high') return 'WARNING';
-      return 'INFO';
+    window.addEventListener('keydown', handleGlobalShortcuts);
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalShortcuts);
+      document.removeEventListener('mousedown', handleOutsideClick);
     };
-
-    setIntrusionEvents(prev => [event, ...prev].slice(0, 50));
-    addSecurityLog('IDS_INTRUSION_DETECTED', mapSeverity(event.severity), `${event.type} attempt from ${event.sourceIp} on ${event.targetResource}. Status: ${event.status}`);
-    addLog(`IDS_ALERT: ${event.type} from ${event.sourceIp} ${event.status === 'Blocked' ? 'intercepted and blocked' : 'mitigated'}.`);
-    
-    if (event.severity === 'Critical') {
-        setModelHealth('Attacked');
-    }
-    
-    setIsSimulatingIntrusion(false);
-  }, [addLog, addSecurityLog]);
-
-  const handleClearIntrusionEvents = useCallback(() => {
-    setIntrusionEvents([]);
-    addSecurityLog('IDS_LOG_CLEAR', 'INFO', `Intrusion detection history cleared by analyst: ${currentAnalyst?.name}`);
-    addLog('IDS: Intrusion event history has been purged from system memory.');
-  }, [addLog, addSecurityLog, currentAnalyst]);
+  }, []);
 
   const handleRotateCMEK = useCallback(async () => {
-    addLog('CMEK: Initiating manual key rotation and cryptographic database re-encryption at rest...');
+    addLog('CMEK: Initiating manual key rotation...');
     setCmekConfig(prev => ({ ...prev, status: 'Rotating' }));
     
     // Simulate KMS API call
-    await new Promise(resolve => setTimeout(resolve, 2500));
+    await new Promise(resolve => setTimeout(resolve, 3000));
     
     const now = Date.now();
-    const versionNum = Math.floor(Math.random() * 900) + 100;
-    const newKeyUri = `projects/define-aplus-sec/locations/global/keyRings/forensics-ring/cryptoKeys/master-forensic-key/cryptoKeyVersions/${versionNum}`;
-    const newKeySecret = `define-aplus-forensics-master-key-v${versionNum}`;
-
-    // Update active key in crypto provider
-    setActiveCmekKey(newKeySecret, newKeyUri);
-
-    // Re-encrypt all transactions at rest
-    setTransactions(prevTxs => {
-      const reEncrypted = prevTxs.map(tx => {
-        const updated = encryptTransactionAtRest(
-          tx.isEncrypted ? decryptTransactionForAnalyst(tx) : tx,
-          newKeyUri,
-          newKeySecret
-        );
-        if (auth.currentUser) {
-          setDoc(doc(db, 'transactions', updated.id), updated, { merge: true }).catch(e => 
-            handleFirestoreError(e, OperationType.UPDATE, `transactions/${updated.id}`)
-          );
-        }
-        return updated;
-      });
-      return reEncrypted;
-    });
-
     setCmekConfig(prev => ({
       ...prev,
-      keyUri: newKeyUri,
       status: 'Active',
       lastRotation: now
     }));
     
-    addSecurityLog('CMEK_KEY_ROTATED', 'INFO', `Key rotated to ${newKeyUri}. Re-encrypted records at rest under AES-256 (CMEK) by ${currentAnalyst?.id}`);
-    addLog(`CMEK: Key rotation complete. All records at rest securely re-encrypted under key version ${versionNum}.`);
-  }, [currentAnalyst, addLog, addSecurityLog, setCmekConfig]);
+    addSecurityLog('CMEK_KEY_ROTATED', 'INFO', `Key rotated successfully by ${currentAnalyst?.id}`);
+    addLog('CMEK: Key rotation complete. New version active.');
+  }, [currentAnalyst, addLog, addSecurityLog]);
 
   const handleUpdateVPCPerimeter = useCallback((status: VPCServicePerimeter['status']) => {
     setVpcPerimeter(prev => ({ ...prev, status, lastUpdated: Date.now() }));
     addSecurityLog('VPC_SC_POLICY_UPDATE', 'WARNING', `Perimeter status changed to ${status} by ${currentAnalyst?.id}`);
     addLog(`VPC-SC: Perimeter policy updated to ${status}.`);
-  }, [currentAnalyst, addSecurityLog, addLog]);
-
-  useEffect(() => {
-    if (!currentAnalyst) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['Control', 'Shift', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return;
-
-      setKeystrokeBuffer(prev => {
-        const newBuffer = (prev + e.key).slice(-500);
-        
-        let matched = false;
-        SENSITIVE_PATTERNS.forEach(pattern => {
-          if (pattern.regex.test(newBuffer)) {
-            matched = true;
-            const matchedContent = newBuffer.match(pattern.regex)?.[0] || 'REDACTED';
-            
-            const event: DlpEvent = {
-              id: `DLP-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-              timestamp: Date.now(),
-              analystId: currentAnalyst.id,
-              type: 'Keystroke',
-              content: matchedContent.replace(/./g, '*'),
-              sensitiveDataDetected: [pattern.name],
-              status: 'Interdicted',
-              severity: 'Critical'
-            };
-
-            setDlpEvents(prevEvents => [event, ...prevEvents].slice(0, 50));
-            addSecurityLog('DLP_INTERDICTION', 'CRITICAL', `Sensitive data (${pattern.name}) detected in keystroke stream. Input interdicted.`);
-            addLog(`DLP_ALERT: Interdicted ${pattern.name} movement.`);
-          }
-        });
-        return matched ? '' : newBuffer;
-      });
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentAnalyst, addSecurityLog, addLog, setKeystrokeBuffer]);
-
-  const handleSimulateDlp = useCallback((type: DlpEvent['type'], content: string, destination: string) => {
-    if (!currentAnalyst) return;
-
-    const detected: string[] = [];
-    SENSITIVE_PATTERNS.forEach(pattern => {
-      if (pattern.regex.test(content)) {
-        detected.push(pattern.name);
-      }
-    });
-
-    const event: DlpEvent = {
-      id: `DLP-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-      timestamp: Date.now(),
-      analystId: currentAnalyst.id,
-      type,
-      content: content.replace(/./g, '*'),
-      sensitiveDataDetected: detected.length > 0 ? detected : ['Anomalous Data'],
-      status: 'Interdicted',
-      destination,
-      severity: 'Critical'
-    };
-
-    setDlpEvents(prev => [event, ...prev].slice(0, 50));
-    addSecurityLog('DLP_INTERDICTION', 'CRITICAL', `${type} attempt to ${destination} blocked. Sensitive data detected.`);
-    addLog(`DLP_ALERT: Interdicted ${type} to ${destination}.`);
   }, [currentAnalyst, addSecurityLog, addLog]);
 
   const handleUpdateIAMPolicy = useCallback((role: string, member: string, action: 'add' | 'remove') => {
@@ -1331,9 +2440,6 @@ const App: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [saveDropdownOpen, setSaveDropdownOpen] = useState(false);
-  const [notesStatus, setNotesStatus] = useState<'idle' | 'saving' | 'saved' | 'committed'>('idle');
-  const [showNotesModal, setShowNotesModal] = useState(false);
-  const [selectedCaseIdForNotes, setSelectedCaseIdForNotes] = useState<string>('');
 
   // Connector states
   const [connectors, setConnectors] = useState<Connector[]>([]);
@@ -1342,6 +2448,39 @@ const App: React.FC = () => {
 
   // Case Management states
   const [cases, setCases] = useState<Case[]>([]);
+  const [selectedCase, setSelectedCase] = useState<Case | null>(null);
+
+  // Layered Defense states
+  const [securityLogs, setSecurityLogs] = useState<SecurityLog[]>([]);
+  const [isIntegrityCheckRunning, setIsIntegrityCheckRunning] = useState(false);
+  const [integrityAlerts, setIntegrityAlerts] = useState<string[]>([]);
+  const [modelHealth, setModelHealth] = useState<'Optimal' | 'Degraded' | 'Attacked'>('Optimal');
+
+  const [cmekConfig, setCmekConfig] = useState<CMEKConfig>({
+    keyProvider: 'Google Cloud KMS',
+    keyUri: 'projects/define-aplus/locations/global/keyRings/forensics-ring/cryptoKeys/primary-key',
+    serviceAccount: 'cmek-manager@define-aplus.iam.gserviceaccount.com',
+    status: 'Active',
+    lastRotation: Date.now() - (86400000 * 45), // 45 days ago
+    rotationPeriodDays: 90,
+    encryptionAlgorithm: 'AES-256-GCM'
+  });
+
+  const [vpcPerimeter, setVpcPerimeter] = useState<VPCServicePerimeter>({
+    id: 'sp-forensics-perimeter',
+    name: 'Forensics Data Perimeter',
+    status: 'Enforced',
+    resources: ['projects/define-aplus'],
+    restrictedServices: ['storage.googleapis.com', 'bigquery.googleapis.com', 'logging.googleapis.com'],
+    accessLevels: ['accessPolicies/define-aplus/accessLevels/corp_network'],
+    lastUpdated: Date.now() - 86400000
+  });
+
+  const [iamPolicies, setIamPolicies] = useState<IAMPolicy[]>([
+    { role: 'roles/fraud.analyst', members: ['group:analysts@define-aplus.com'] },
+    { role: 'roles/fraud.admin', members: ['user:admin@define-aplus.com'] },
+    { role: 'roles/fraud.auditor', members: ['user:auditor@define-aplus.com'] }
+  ]);
 
   // System Config states
   const [showUserManagement, setShowUserManagement] = useState(false);
@@ -1349,11 +2488,64 @@ const App: React.FC = () => {
   const [showCSVUpload, setShowCSVUpload] = useState(false);
   const [showDataRetention, setShowDataRetention] = useState(false);
   const [showAIParameters, setShowAIParameters] = useState(false);
-  const [showSettingsAuditModal, setShowSettingsAuditModal] = useState(false);
-  const [complianceData] = useState<ComplianceStatus[]>([]);
-  const [dsrRequests, setDsrRequests] = useState<DataSubjectRequest[]>([]);
-
-  const [apiRegistry] = useState<ApiEndpoint[]>([]);
+  const [complianceData, setComplianceData] = useState<ComplianceStatus[]>([
+    {
+      id: 'FW-GDPR',
+      framework: 'GDPR',
+      status: 'Compliant',
+      lastAudit: Date.now() - 30 * 24 * 60 * 60 * 1000,
+      nextAudit: Date.now() + 60 * 24 * 60 * 60 * 1000,
+      score: 100,
+      controls: [
+        { id: 'GDPR-01', name: 'Right to Access', status: 'Pass', description: 'Mechanism for data subject access requests implemented.' },
+        { id: 'GDPR-02', name: 'Right to Erasure', status: 'Pass', description: 'Automated data deletion protocols active.' },
+        { id: 'GDPR-03', name: 'Data Minimization', status: 'Pass', description: 'Forensic logs only store necessary PII.' }
+      ]
+    },
+    {
+      id: 'FW-NIST',
+      framework: 'NIST SP 800-53',
+      status: 'Compliant',
+      lastAudit: Date.now() - 15 * 24 * 60 * 60 * 1000,
+      nextAudit: Date.now() + 165 * 24 * 60 * 60 * 1000,
+      score: 98,
+      controls: [
+        { id: 'AC-2', name: 'Account Management', status: 'Pass', description: 'RBAC and IAM policies enforced.' },
+        { id: 'AU-2', name: 'Audit Events', status: 'Pass', description: 'Comprehensive security logging active.' },
+        { id: 'SI-7', name: 'Software Integrity', status: 'Pass', description: 'SHA-256 integrity hashing on all data blocks.' }
+      ]
+    },
+    {
+      id: 'FW-PCI',
+      framework: 'PCI DSS v4.0',
+      status: 'Compliant',
+      lastAudit: Date.now() - 45 * 24 * 60 * 60 * 1000,
+      nextAudit: Date.now() + 45 * 24 * 60 * 60 * 1000,
+      score: 100,
+      controls: [
+        { id: 'PCI-03', name: 'Protect Stored Data', status: 'Pass', description: 'CMEK encryption active for all transaction data.' },
+        { id: 'PCI-07', name: 'Restrict Access', status: 'Pass', description: 'Need-to-know access enforced via IAM.' },
+        { id: 'PCI-10', name: 'Monitor Access', status: 'Pass', description: 'Real-time monitoring of all network activity.' }
+      ]
+    },
+    {
+      id: 'FW-FISMA',
+      framework: 'FISMA',
+      status: 'Compliant',
+      lastAudit: Date.now() - 10 * 24 * 60 * 60 * 1000,
+      nextAudit: Date.now() + 355 * 24 * 60 * 60 * 1000,
+      score: 97,
+      controls: [
+        { id: 'FISMA-01', name: 'System Inventory', status: 'Pass', description: 'Complete asset tracking of all connectors.' },
+        { id: 'FISMA-02', name: 'Risk Assessment', status: 'Pass', description: 'AI-driven risk scoring for all activities.' }
+      ]
+    }
+  ]);
+  const [dsrRequests, setDsrRequests] = useState<DataSubjectRequest[]>([
+    { id: 'DSR-001', userId: 'USR-8821', type: 'Access', status: 'Pending', requestedAt: Date.now() - 2 * 24 * 60 * 60 * 1000 },
+    { id: 'DSR-002', userId: 'USR-1044', type: 'Deletion', status: 'Pending', requestedAt: Date.now() - 1 * 24 * 60 * 60 * 1000 },
+    { id: 'DSR-003', userId: 'USR-3155', type: 'Portability', status: 'Completed', requestedAt: Date.now() - 10 * 24 * 60 * 60 * 1000, completedAt: Date.now() - 9 * 24 * 60 * 60 * 1000 }
+  ]);
 
   const [retentionDays, setRetentionDays] = useState(90);
   const [aiSensitivity, setAiSensitivity] = useState(75);
@@ -1371,225 +2563,34 @@ const App: React.FC = () => {
   }, []);
 
   const handleSaveRetention = (days: number) => {
-    const prevDays = retentionDays;
     setRetentionDays(days);
     localStorage.setItem('system_retention', days.toString());
     setShowDataRetention(false);
-    addSecurityLog('DATA_RETENTION_CHANGE', 'INFO', `Forensic log retention period changed from ${prevDays} days to ${days} days by ${currentAnalyst?.name || currentAnalyst?.id || 'Senior Analyst'}`);
   };
 
   const handleSaveAIParams = (sensitivity: number, auto: boolean) => {
-    const prevSensitivity = aiSensitivity;
     setAiSensitivity(sensitivity);
     setAutoInterdiction(auto);
     localStorage.setItem('system_sensitivity', sensitivity.toString());
     localStorage.setItem('system_auto_interdiction', auto.toString());
     setShowAIParameters(false);
-    addSecurityLog('AI_MODEL_PARAMS_CHANGE', 'INFO', `AI Sensitivity adjusted from ${prevSensitivity}% to ${sensitivity}%, Auto-interdiction: ${auto} by ${currentAnalyst?.name || currentAnalyst?.id || 'Senior Analyst'}`);
   };
-
-  useEffect(() => {
-    setUebaProfiles([]);
-    setUebaAnomalies([]);
-    setUebaStats({
-      activeUsers: 0,
-      flaggedEntities: 0,
-      anomalyDistribution: {},
-      riskHeatmap: []
-    });
-  }, []);
 
   useEffect(() => {
     const savedConnectors = localStorage.getItem('system_connectors');
     if (savedConnectors) {
       setConnectors(JSON.parse(savedConnectors));
     } else {
-      const defaultConnectors: Connector[] = [
-        {
-          id: 'CONN-001',
-          name: 'Main Banking Feed',
-          status: 'Connected',
-          icon: 'Database',
-          color: 'text-emerald-500',
-          version: 'v2.4.1',
-          lastSync: new Date().toISOString(),
-          config: { syncInterval: 60 }
-        },
-        {
-          id: 'CONN-002',
-          name: 'CSV File Ingest',
-          status: 'Standby',
-          icon: 'FileText',
-          color: 'text-blue-500',
-          version: 'v1.0.0',
-          config: {}
-        }
+      const initialConnectors: Connector[] = [
+        { id: 'bq-01', name: 'BigQuery', status: 'Connected', icon: 'Database', color: 'text-blue-400', version: 'v2.4.0', config: { endpoint: 'https://bigquery.googleapis.com', syncInterval: 15 } },
+        { id: 'sql-01', name: 'Cloud SQL', status: 'Connected', icon: 'Server', color: 'text-emerald-400', version: 'v2.4.0', config: { endpoint: 'https://sqladmin.googleapis.com', syncInterval: 60 } },
+        { id: 'stripe-01', name: 'Stripe API', status: 'Standby', icon: 'CreditCard', color: 'text-indigo-400', version: 'v2.4.0', config: { syncInterval: 300 } },
+        { id: 'auth0-01', name: 'Auth0', status: 'Standby', icon: 'ShieldCheck', color: 'text-orange-400', version: 'v2.4.0', config: { syncInterval: 3600 } }
       ];
-      setConnectors(defaultConnectors);
-      localStorage.setItem('system_connectors', JSON.stringify(defaultConnectors));
+      setConnectors(initialConnectors);
+      localStorage.setItem('system_connectors', JSON.stringify(initialConnectors));
     }
   }, []);
-
-  const handleCSVUpload = async (data: any[], filename: string) => {
-    if (!currentAnalyst) return;
-    const batchId = `csv_${Date.now()}`;
-    
-    // Map CSV data to Transaction type with robust mapping for the requested features
-    const newTransactions: Transaction[] = data.map((row, index) => {
-      // Extract properties checking multiple potential key formats
-      const rawTxId = row.id || row['Transaction ID'] || row['transaction_id'] || `CSV-${Date.now()}-${index}`;
-      const rawAmount = parseFloat(row.amount || row['Amount (USD)'] || row['amount_usd'] || row['Amount'] || 0);
-      const rawScore = parseInt(row.score || row['Risk Score'] || row['risk_score'] || row['Score'] || 0);
-      
-      const rawAccountNumber = row.accountNumber || row['Account Number'] || row['account_number'] || 'ACT-' + (Math.floor(Math.random() * 8999999999) + 1000000000);
-      const rawCustomerName = row.customerName || row['Customer Name'] || row['customer_name'] || 'Customer Name Unavailable';
-      const rawBank = row.bank || row['Bank'] || 'Bank Network';
-      const rawType = row.type || row['Transaction Type'] || row['transaction_type'] || 'Wire Transfer';
-      const rawChannel = row.channel || row['Channel'] || 'Web Portal';
-      const rawIpAddress = row.ipAddress || row['IP Address'] || row['ip_address'] || row.ip || '0.0.0.0';
-      const rawLocation = row.location || row['Location'] || 'Unknown';
-      const rawDevice = row.device || row['Device'] || 'Unknown';
-      const rawFraudType = row.fraudType || row['Fraud Type'] || row['fraud_type'] || (rawScore >= 75 ? 'Critical Risk' : rawScore >= 50 ? 'Suspicious Behavior' : 'None / Low Risk');
-      const rawLoginAttempts = parseInt(row.loginAttempts || row['Login Attempts'] || row['login_attempts'] || (rawScore >= 50 ? '3' : '1'));
-      
-      const parsedTimestamp = row.timestamp ? new Date(row.timestamp).getTime() : Date.now();
-      const rawDate = row.date || row['Date'] || new Date(parsedTimestamp).toISOString().split('T')[0];
-      const rawTime = row.time || row['Time'] || new Date(parsedTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-      const rawTx: Transaction = {
-        id: rawTxId,
-        userId: row.userId || row.user_id || 'ID-UNKNOWN',
-        analystId: currentAnalyst.id,
-        activityType: (row.activityType || row.activity || 'transaction').toLowerCase() as ActivityType,
-        amount: rawAmount,
-        merchant: row.merchant || row.entity || rawCustomerName || 'Unknown Merchant',
-        merchantType: row.merchantType || 'Retail',
-        location: rawLocation,
-        type: rawType,
-        timestamp: parsedTimestamp,
-        card: row.card || '****',
-        score: rawScore,
-        reasons: Array.isArray(row.reasons) ? row.reasons : (row.reasons ? row.reasons.split(';') : []),
-        status: (row.status || (rawScore >= 75 ? 'blocked' : rawScore >= 50 ? 'flagged' : 'approved')).toLowerCase() as TransactionStatus,
-        ipAddress: rawIpAddress,
-        geoAccuracy: parseFloat(row.geoAccuracy || 5),
-        device: rawDevice,
-        os: row.os || 'Unknown',
-        accountAgeDays: parseInt(row.accountAgeDays || 180),
-        batchId,
-        batchName: filename,
-        // Integrated fields
-        accountNumber: rawAccountNumber,
-        customerName: rawCustomerName,
-        bank: rawBank,
-        transactionType: rawType,
-        channel: rawChannel,
-        fraudType: rawFraudType,
-        loginAttempts: rawLoginAttempts,
-        date: rawDate,
-        time: rawTime
-      };
-
-      return encryptTransactionAtRest(rawTx);
-    });
-
-    // Commit transactions to Firestore if authenticated
-    if (auth.currentUser) {
-      newTransactions.forEach(tx => {
-        setDoc(doc(db, 'transactions', tx.id), tx).catch(e => handleFirestoreError(e, OperationType.CREATE, 'transactions'));
-      });
-
-      // Save batch record to Firestore
-      const batchData: CsvBatch = {
-        id: batchId,
-        filename,
-        timestamp: Date.now(),
-        recordCount: newTransactions.length,
-        analystId: currentAnalyst.id
-      };
-      
-      setDoc(doc(db, 'csv_batches', batchId), batchData)
-        .catch(e => handleFirestoreError(e, OperationType.CREATE, 'csv_batches'));
-    }
-
-    setTransactions(prev => [...newTransactions, ...prev]);
-    addLog(`INGEST_SUCCESS: ${newTransactions.length} forensic artifacts extracted from CSV: "${filename}".`);
-    addSecurityLog('DATA_INGESTION', 'INFO', `Uploaded CSV "${filename}" with ${newTransactions.length} records by ${currentAnalyst?.id}`);
-    
-    // Update CSV connector status
-    setConnectors(prev => prev.map(c => 
-      c.id === 'CONN-002' ? { ...c, status: 'Connected', lastSync: new Date().toISOString() } : c
-    ));
-    
-    setShowCSVUpload(false);
-  };
-
-  const handleRemoveCSVBatch = async (batchId: string, filename: string, recordCount: number) => {
-    if (!currentAnalyst) return;
-    try {
-      // Find all transactions matching the batchId
-      const txsToRemove = transactions.filter(tx => tx.batchId === batchId);
-      
-      if (auth.currentUser) {
-        const deletePromises = txsToRemove.map(tx => 
-          deleteDoc(doc(db, 'transactions', tx.id))
-            .catch(e => handleFirestoreError(e, OperationType.DELETE, `transactions/${tx.id}`))
-        );
-        
-        await Promise.all(deletePromises);
-        
-        // Delete the batch record itself
-        await deleteDoc(doc(db, 'csv_batches', batchId))
-          .catch(e => handleFirestoreError(e, OperationType.DELETE, `csv_batches/${batchId}`));
-      }
-
-      setTransactions(prev => prev.filter(tx => tx.batchId !== batchId));
-      setCsvBatches(prev => prev.filter(b => b.id !== batchId));
-      
-      addLog(`INGEST_REMOVED: CSV dataset "${filename}" containing ${recordCount} records has been securely purged.`);
-      addSecurityLog('DATA_INGESTION', 'WARNING', `Removed CSV upload "${filename}" with ${recordCount} records by ${currentAnalyst.id}`);
-      
-      // Update connector standby if no CSV batches are left
-      const stillHasCSV = csvBatches.some(b => b.id !== batchId);
-      if (!stillHasCSV) {
-        setConnectors(prev => prev.map(c => 
-          c.id === 'CONN-002' ? { ...c, status: 'Standby', lastSync: undefined } : c
-        ));
-      }
-    } catch (err: any) {
-      addLog(`ERR: Purging CSV batch failed: ${err.message}`);
-    }
-  };
-
-  const handleAddEvidenceToVault = useCallback(async (evidenceTx: Transaction) => {
-    if (auth.currentUser) {
-      try {
-        const encrypted = encryptTransactionAtRest(evidenceTx);
-        await setDoc(doc(db, 'transactions', encrypted.id), encrypted);
-      } catch (err) {
-        console.warn('Error saving evidence to Firestore:', err);
-      }
-    }
-    setTransactions(prev => [evidenceTx, ...prev]);
-    addLog(`EVIDENCE_VAULT_INGEST: Registered new forensic evidence artifact [${evidenceTx.id}] - ${evidenceTx.merchant}`);
-    addSecurityLog('EVIDENCE_UPLOAD', 'INFO', `Forensic evidence artifact ${evidenceTx.id} (${evidenceTx.merchant}) uploaded to Evidence Vault by ${currentAnalyst?.name || 'Analyst'}`);
-  }, [currentAnalyst, addLog, addSecurityLog]);
-
-  const handleImportEvidenceBatch = useCallback(async (batch: Transaction[]) => {
-    if (auth.currentUser) {
-      batch.forEach(item => {
-        try {
-          const encrypted = encryptTransactionAtRest(item);
-          setDoc(doc(db, 'transactions', encrypted.id), encrypted).catch(e => console.warn(e));
-        } catch (err) {
-          console.warn(err);
-        }
-      });
-    }
-    setTransactions(prev => [...batch, ...prev]);
-    addLog(`EVIDENCE_VAULT_BATCH_INGEST: Successfully ingested ${batch.length} forensic evidence records.`);
-    addSecurityLog('EVIDENCE_BATCH_UPLOAD', 'INFO', `Batch of ${batch.length} evidence records uploaded to Evidence Vault by ${currentAnalyst?.name || 'Analyst'}`);
-  }, [currentAnalyst, addLog, addSecurityLog]);
 
   const handleUpdateConnector = (updated: Connector) => {
     const newConnectors = connectors.map(c => c.id === updated.id ? updated : c);
@@ -1599,252 +2600,19 @@ const App: React.FC = () => {
     setSelectedConnector(null);
   };
 
-  const handleClaimCase = async (caseId: string) => {
+  const handleClaimCase = (caseId: string) => {
     if (!currentAnalyst) return;
-    setCases(prev => prev.map(c => c.id === caseId ? {
-      ...c,
-      status: CaseStatus.IN_PROGRESS,
-      assignedTo: currentAnalyst.id,
-      updatedAt: Date.now()
-    } : c));
+    setCases(prev => prev.map(c => 
+      c.id === caseId ? { ...c, status: CaseStatus.IN_PROGRESS, assignedTo: currentAnalyst.id, updatedAt: Date.now() } : c
+    ));
     addLog(`CASE_CLAIM: ${caseId} assigned to ${currentAnalyst.name}`);
-
-    if (auth.currentUser) {
-      try {
-        await setDoc(doc(db, 'cases', caseId), { 
-          status: CaseStatus.IN_PROGRESS, 
-          assignedTo: currentAnalyst.id, 
-          updatedAt: Date.now() 
-        }, { merge: true });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `cases/${caseId}`);
-      }
-    }
   };
 
-  const handleResolveCase = async (caseId: string, status: CaseStatus) => {
-    setCases(prev => prev.map(c => c.id === caseId ? {
-      ...c,
-      status,
-      updatedAt: Date.now()
-    } : c));
+  const handleResolveCase = (caseId: string, status: CaseStatus) => {
+    setCases(prev => prev.map(c => 
+      c.id === caseId ? { ...c, status, updatedAt: Date.now() } : c
+    ));
     addLog(`CASE_RESOLVE: ${caseId} marked as ${status.toUpperCase()}`);
-
-    if (auth.currentUser) {
-      try {
-        await setDoc(doc(db, 'cases', caseId), { 
-          status, 
-          updatedAt: Date.now() 
-        }, { merge: true });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `cases/${caseId}`);
-      }
-    }
-  };
-
-  const handleRunAIReasoning = async (caseId: string) => {
-    if (!currentAnalyst) return;
-    try {
-      addLog(`AI_CO_REASONING: Invoking Gemini Forensic Auditing interface for case ${caseId}...`);
-      const matchedCase = cases.find(c => c.id === caseId);
-      if (!matchedCase) return;
-      const tx = transactions.find(t => t.id === matchedCase.transactionId);
-      if (!tx) {
-        addLog(`AI_CO_REASONING_ERROR: Transaction evidence not found for case ${caseId}.`);
-        return;
-      }
-      const aiResult = await analyzeTransactionWithGemini(tx, currentAnalyst);
-      setCases(prev => prev.map(c => c.id === caseId ? {
-        ...c,
-        aiAnalysis: aiResult,
-        updatedAt: Date.now()
-      } : c));
-
-      if (auth.currentUser) {
-        await setDoc(doc(db, 'cases', caseId), {
-          aiAnalysis: aiResult,
-          updatedAt: Date.now()
-        }, { merge: true });
-      }
-      addLog(`AI_CO_REASONING_COMPLETE: Real-time decision framework enriched for case ${caseId}.`);
-    } catch (err: any) {
-      addLog(`AI_CO_REASONING_ERROR: Analysis failure during case evaluation: ${err.message || err}`);
-    }
-  };
-
-  const handleAddCaseNote = async (caseId: string, noteText: string, imageDataUrl?: string) => {
-    if (!caseId) return;
-    const targetCase = cases.find(c => c.id === caseId);
-    const existingNotes = targetCase?.notes || [];
-    const authorName = currentAnalyst?.name || 'Analyst';
-    const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    
-    let formattedNote = `[${timestamp}] ${authorName}: ${noteText}`;
-    if (imageDataUrl) {
-      formattedNote += `\n[EVIDENCE_IMAGE]:${imageDataUrl}`;
-    }
-
-    setCases(prev => prev.map(c => c.id === caseId ? {
-      ...c,
-      notes: [...existingNotes, formattedNote],
-      updatedAt: Date.now()
-    } : c));
-    addLog(`CASE_EVIDENCE_ATTACHED: Saved topology snapshot evidence to Case ${caseId}`);
-    addSecurityLog('EVIDENCE_SNAPSHOT', 'INFO', `Evidence image attached to Case ${caseId} by ${authorName}`);
-
-    if (auth.currentUser) {
-      try {
-        await setDoc(doc(db, 'cases', caseId), {
-          notes: [...existingNotes, formattedNote],
-          updatedAt: Date.now()
-        }, { merge: true });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `cases/${caseId}`);
-      }
-    }
-  };
-
-  const handleBulkInject = async (count: number, onlyValid: boolean) => {
-    if (!currentAnalyst) return;
-    addLog(`MOCK_POPULATOR: Initiating safe injection of ${count} simulated ${onlyValid ? 'valid' : 'mixed'} transactions...`);
-    try {
-      const txs = Array.from({ length: count }, () => onlyValid ? generateValidTransaction() : generateTransaction());
-      const txsWithOwner = txs.map(tx => ({ ...tx, analystId: currentAnalyst.id }));
-      setTransactions(prev => [...txsWithOwner, ...prev]);
-
-      const newCases: Case[] = [];
-      for (const txWithOwner of txsWithOwner) {
-        if (txWithOwner.status === TransactionStatus.FLAGGED || txWithOwner.status === TransactionStatus.BLOCKED || txWithOwner.score >= 50) {
-          triggerToast(txWithOwner);
-          const caseId = `CASE-${txWithOwner.id.split('-')[1] || Date.now()}`;
-          newCases.push({
-            id: caseId,
-            transactionId: txWithOwner.id,
-            status: CaseStatus.OPEN,
-            assignedGroupId: Math.random() > 0.5 ? 'GRP-ALPHA' : 'GRP-BETA',
-            openedAt: txWithOwner.timestamp,
-            updatedAt: txWithOwner.timestamp,
-            evidence: [txWithOwner.id],
-            notes: [`Simulated Bulk Injection AI detection: ${txWithOwner.reasons.join(', ')}`]
-          });
-        }
-      }
-      if (newCases.length > 0) {
-        setCases(prev => [...newCases, ...prev]);
-      }
-
-      if (auth.currentUser) {
-        for (const tx of txsWithOwner) {
-          await setDoc(doc(db, 'transactions', tx.id), tx);
-        }
-        for (const nc of newCases) {
-          await setDoc(doc(db, 'cases', nc.id), nc);
-        }
-      }
-      addLog(`MOCK_POPULATOR_SUCCESS: Successfully loaded ${count} simulated ${onlyValid ? 'valid' : 'mixed'} records into platform.`);
-    } catch (e: any) {
-      addLog(`MOCK_POPULATOR_ERROR: Bulk injection failure: ${e.message || e}`);
-    }
-  };
-
-  const handleCleanMixedThreats = async (options?: {
-    scope?: PurgeScope;
-    actionMode?: PurgeActionMode;
-    auditReason?: string;
-    generateAuditLog?: boolean;
-  }) => {
-    if (!currentAnalyst) return;
-    setIsCleaningThreats(true);
-    const scope = options?.scope || 'ALL';
-    const actionMode = options?.actionMode || 'HARD_PURGE';
-    const auditReason = options?.auditReason || 'Sandbox Threat Queue Sanitization & Incident Memory Purge';
-    const generateAuditLog = options?.generateAuditLog ?? true;
-
-    addLog(`MOCK_POPULATOR_CLEAN: Initiating ${actionMode} [Scope: ${scope}] of active mixed threat transactions and associated cases...`);
-    try {
-      // Identify all flagged, blocked, or high-risk threat transactions
-      let threatsToClean = transactions.filter(tx => 
-        tx.status === TransactionStatus.FLAGGED || 
-        tx.status === TransactionStatus.BLOCKED || 
-        tx.score >= 50
-      );
-
-      if (scope === 'FLAGGED_ONLY') {
-        threatsToClean = threatsToClean.filter(tx => tx.status === TransactionStatus.FLAGGED);
-      } else if (scope === 'BLOCKED_ONLY') {
-        threatsToClean = threatsToClean.filter(tx => tx.status === TransactionStatus.BLOCKED);
-      } else if (scope === 'HIGH_SEVERITY') {
-        threatsToClean = threatsToClean.filter(tx => tx.score >= 80);
-      } else if (scope === 'SIMULATED_ONLY') {
-        threatsToClean = threatsToClean.filter(tx => 
-          tx.reasons.some(r => r.toLowerCase().includes('simulated') || r.toLowerCase().includes('injected') || r.toLowerCase().includes('mock')) ||
-          tx.score >= 50
-        );
-      }
-
-      const threatTxIds = new Set(threatsToClean.map(tx => tx.id));
-
-      // Find cases linked to those transactions or flagged as simulated threats
-      const casesToClean = cases.filter(c => 
-        threatTxIds.has(c.transactionId) || 
-        c.notes.some(n => n.includes('Simulated Bulk Injection') || n.includes('Threat'))
-      );
-
-      if (actionMode === 'HARD_PURGE') {
-        setTransactions(prev => prev.filter(t => !threatTxIds.has(t.id)));
-        setCases(prev => prev.filter(c => !threatTxIds.has(c.transactionId)));
-
-        if (auth.currentUser) {
-          const txDeletePromises = threatsToClean.map(tx =>
-            deleteDoc(doc(db, 'transactions', tx.id)).catch(e => handleFirestoreError(e, OperationType.DELETE, `transactions/${tx.id}`))
-          );
-          const caseDeletePromises = casesToClean.map(c =>
-            deleteDoc(doc(db, 'cases', c.id)).catch(e => handleFirestoreError(e, OperationType.DELETE, `cases/${c.id}`))
-          );
-          await Promise.all([...txDeletePromises, ...caseDeletePromises]);
-        }
-      } else {
-        setTransactions(prev => prev.map(t => threatTxIds.has(t.id) ? {
-          ...t,
-          annotation: 'Confirmed Fraud',
-          annotationNotes: `QUARANTINED VIA THREAT SANITIZER: ${auditReason}`,
-          status: TransactionStatus.BLOCKED
-        } : t));
-        setCases(prev => prev.map(c => threatTxIds.has(c.transactionId) ? {
-          ...c,
-          status: CaseStatus.RESOLVED,
-          updatedAt: Date.now(),
-          notes: [...c.notes, `QUARANTINED: ${auditReason}`]
-        } : c));
-
-        if (auth.currentUser) {
-          const txQuarantinePromises = threatsToClean.map(tx =>
-            setDoc(doc(db, 'transactions', tx.id), { 
-              annotation: 'Confirmed Fraud',
-              annotationNotes: `QUARANTINED VIA THREAT SANITIZER: ${auditReason}`,
-              status: TransactionStatus.BLOCKED
-            }, { merge: true }).catch(e => handleFirestoreError(e, OperationType.UPDATE, `transactions/${tx.id}`))
-          );
-          const caseQuarantinePromises = casesToClean.map(c =>
-            setDoc(doc(db, 'cases', c.id), {
-              status: 'resolved',
-              updatedAt: Date.now(),
-              notes: [...c.notes, `QUARANTINED: ${auditReason}`]
-            }, { merge: true }).catch(e => handleFirestoreError(e, OperationType.UPDATE, `cases/${c.id}`))
-          );
-          await Promise.all([...txQuarantinePromises, ...caseQuarantinePromises]);
-        }
-      }
-
-      addLog(`MOCK_POPULATOR_CLEAN_SUCCESS: Cleaned and processed ${threatsToClean.length} threat transactions and ${casesToClean.length} associated cases.`);
-      if (generateAuditLog) {
-        addSecurityLog('THREAT_CLEANUP', 'INFO', `Sanitized ${threatsToClean.length} threat transactions [Mode: ${actionMode}, Scope: ${scope}] by ${currentAnalyst.id}. Reason: ${auditReason}`);
-      }
-    } catch (e: any) {
-      addLog(`MOCK_POPULATOR_CLEAN_ERROR: Failed to clean mixed threats: ${e.message || e}`);
-    } finally {
-      setIsCleaningThreats(false);
-    }
   };
 
   const handleProcessDSR = (id: string, status: DataSubjectRequest['status']) => {
@@ -1858,83 +2626,15 @@ const App: React.FC = () => {
     }
   };
 
-  const handleSaveNotes = useCallback((mode: 'commit' | 'draft' = 'draft', targetCaseId?: string) => {
+  const handleSaveNotes = useCallback(() => {
     if (!currentAnalyst) return;
-    const trimmed =
-      notes.trim() ||
-      `Verified forensic inspection note by ${currentAnalyst.name}${selectedTx ? ` on ${selectedTx.id} (${selectedTx.merchant})` : ''}.`;
-    if (!notes.trim()) {
-      setNotes(trimmed);
-    }
-
     setIsSavingNotes(true);
-    setNotesStatus('saving');
-    localStorage.setItem(`analyst_notes_${currentAnalyst.id}`, trimmed);
-
-    const timeStr = new Date().toLocaleTimeString();
-    const formattedNote = `[${timeStr}] ${currentAnalyst.name} (${currentAnalyst.roleLabel || 'Senior Analyst'}): ${trimmed}`;
-
-    if (selectedTx) {
-      setTransactions(prev => prev.map(t => t.id === selectedTx.id ? { ...t, annotationNotes: trimmed } : t));
-      setSelectedTx(prev => prev ? { ...prev, annotationNotes: trimmed } : prev);
-      if (auth.currentUser) {
-        setDoc(doc(db, 'transactions', selectedTx.id), { annotationNotes: trimmed }, { merge: true }).catch(err =>
-          handleFirestoreError(err, OperationType.UPDATE, `transactions/${selectedTx.id}`)
-        );
-      }
-    }
-
-    if (mode === 'commit') {
-      const caseIdToUse = targetCaseId || selectedCaseIdForNotes || (cases.length > 0 ? cases[0].id : 'CASE-ALPHA-001');
-
-      setCases(prev => {
-        const existing = prev.find(c => c.id === caseIdToUse);
-        if (existing) {
-          const updatedCase: Case = {
-            ...existing,
-            updatedAt: Date.now(),
-            notes: [...(existing.notes || []), formattedNote]
-          };
-          if (auth.currentUser) {
-            setDoc(doc(db, 'cases', existing.id), updatedCase).catch(err =>
-              handleFirestoreError(err, OperationType.UPDATE, `cases/${existing.id}`)
-            );
-          }
-          return prev.map(c => c.id === caseIdToUse ? updatedCase : c);
-        } else {
-          const newCase: Case = {
-            id: caseIdToUse,
-            transactionId: selectedTx?.id || 'TXN-INVESTIGATION',
-            status: CaseStatus.OPEN,
-            openedAt: Date.now(),
-            updatedAt: Date.now(),
-            evidence: selectedTx ? [selectedTx.id] : [],
-            notes: [formattedNote]
-          };
-          if (auth.currentUser) {
-            setDoc(doc(db, 'cases', newCase.id), newCase).catch(err =>
-              handleFirestoreError(err, OperationType.CREATE, `cases/${newCase.id}`)
-            );
-          }
-          return [newCase, ...prev];
-        }
-      });
-
-      addSecurityLog('INVESTIGATION_NOTE_COMMITTED', 'INFO', `Investigation notes committed to ${caseIdToUse} by ${currentAnalyst.name}: "${trimmed.slice(0, 50)}${trimmed.length > 50 ? '...' : ''}"`);
-      addLog(`INVESTIGATION: Notes committed to case ${caseIdToUse}.`);
-      setNotesStatus('committed');
-    } else {
-      addSecurityLog('INVESTIGATION_NOTE_DRAFT', 'INFO', `Investigation note draft saved by ${currentAnalyst.name}`);
-      addLog(`INVESTIGATION: Notes draft saved.`);
-      setNotesStatus('saved');
-    }
-
+    localStorage.setItem(`analyst_notes_${currentAnalyst.id}`, notes);
     setTimeout(() => {
       setIsSavingNotes(false);
       setSaveDropdownOpen(false);
-      setTimeout(() => setNotesStatus('idle'), 3000);
-    }, 600);
-  }, [currentAnalyst, notes, cases, selectedCaseIdForNotes, selectedTx, addLog, addSecurityLog]);
+    }, 800);
+  }, [currentAnalyst, notes]);
 
   useEffect(() => {
     if (currentAnalyst) {
@@ -1966,14 +2666,9 @@ const App: React.FC = () => {
       // Calculate jitter (variance in movement speed/direction)
       if (mouseMoves.current.length > 10) {
         let totalJitter = 0;
-        let prevMove: {x: number, y: number, t: number} | null = null;
-        for (const move of mouseMoves.current) {
-          if (prevMove) {
-            const dx = move.x - prevMove.x;
-            const dy = move.y - prevMove.y;
-            totalJitter += Math.sqrt(dx * dx + dy * dy);
-          }
-          prevMove = move;
+        for (let i = 1; i < mouseMoves.current.length; i++) {
+          const d1 = Math.sqrt(Math.pow(mouseMoves.current[i].x - mouseMoves.current[i-1].x, 2) + Math.pow(mouseMoves.current[i].y - mouseMoves.current[i-1].y, 2));
+          totalJitter += d1;
         }
         setBiometrics(prev => ({ ...prev, mouseJitter: Math.min(totalJitter / 5000, 1), lastActivity: Date.now() }));
       }
@@ -1993,7 +2688,7 @@ const App: React.FC = () => {
     if (savedAnalyst) {
       try {
         setCurrentAnalyst(JSON.parse(savedAnalyst));
-      } catch {
+      } catch (e) {
         localStorage.removeItem('define_aplus_active_session');
       }
     }
@@ -2008,70 +2703,54 @@ const App: React.FC = () => {
     }
   }, [currentAnalyst]);
 
-  const hasBootLoggedRef = useRef(false);
   useEffect(() => {
-    if (isAuthLoading || !currentAnalyst) return;
-    if (hasBootLoggedRef.current) return;
-    hasBootLoggedRef.current = true;
-    addSecurityLog('SYSTEM_BOOT', 'INFO', 'Layered defense system initialized');
-    addSecurityLog('CMEK_ACTIVE', 'INFO', `Data encryption managed by ${cmekConfig.keyProvider}`);
-  }, [isAuthLoading, currentAnalyst, addSecurityLog, cmekConfig.keyProvider]);
+    const init = async () => {
+      const initial: Transaction[] = [];
+      for(let i=0; i<15; i++) {
+        const tx = await generateTransaction(initial, cmekConfig);
+        initial.unshift(tx);
+      }
+      setTransactions(initial);
+
+      // Initialize cases for flagged transactions
+      const initialCases: Case[] = initial
+        .filter(tx => tx.status === TransactionStatus.FLAGGED)
+        .map((tx, index) => ({
+          id: `CASE-${tx.id.split('-')[1]}`,
+          transactionId: tx.id,
+          status: CaseStatus.OPEN,
+          assignedGroupId: index % 2 === 0 ? 'GRP-ALPHA' : 'GRP-BETA',
+          openedAt: tx.timestamp,
+          updatedAt: tx.timestamp,
+          evidence: [tx.id],
+          notes: [`Initial AI flag: ${tx.reasons.join(', ')}`]
+        }));
+      setCases(initialCases);
+      addSecurityLog('SYSTEM_BOOT', 'INFO', 'Layered defense system initialized');
+      addSecurityLog('CMEK_ACTIVE', 'INFO', `Data encryption managed by ${cmekConfig.keyProvider}`);
+    };
+    init();
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Keyboard shortcut: Alt + S (or Option + S on Mac)
-      if (e.altKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-        setIsSearchDropdownOpen(true);
-        return;
-      }
-
-      // Keyboard shortcut: Command/Ctrl + K
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K' || e.code === 'KeyK')) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-        setIsSearchDropdownOpen(true);
-        return;
-      }
-
-      // Keyboard shortcut: Alt + N to focus investigation notes
-      if (e.altKey && (e.key === 'n' || e.key === 'N')) {
-        e.preventDefault();
-        const notesInput = document.getElementById('input-investigation-notes');
-        if (notesInput) {
-          notesInput.focus();
-        }
-        return;
-      }
-
-      // Escape closes search dropdown
-      if (e.key === 'Escape' && isSearchDropdownOpen) {
-        setIsSearchDropdownOpen(false);
       }
     };
-
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
-        setIsSearchDropdownOpen(false);
-      }
       if (typeDropdownRef.current && !typeDropdownRef.current.contains(e.target as Node)) {
         setIsTypeDropdownOpen(false);
       }
-      if (groupByDropdownRef.current && !groupByDropdownRef.current.contains(e.target as Node)) {
-        setIsGroupByDropdownOpen(false);
-      }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('mousedown', handleClickOutside);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isSearchDropdownOpen]);
+  }, []);
 
   // Integrity Monitoring Loop
   useEffect(() => {
@@ -2083,7 +2762,8 @@ const App: React.FC = () => {
       
       for (const tx of transactions) {
         if (tx.integrityHash) {
-          const isValid = verifyIntegrity(tx, tx.integrityHash);
+          const { integrityHash, ...data } = tx;
+          const isValid = await verifyIntegrity(data, integrityHash);
           if (!isValid) {
             alerts.push(`TX_TAMPER_DETECTED: ${tx.id}`);
             addSecurityLog('DATA_INTEGRITY_VIOLATION', 'CRITICAL', `Hash mismatch for transaction ${tx.id}`);
@@ -2099,271 +2779,575 @@ const App: React.FC = () => {
     return () => clearInterval(interval);
   }, [transactions, addSecurityLog]);
 
-  const ledgerSearchIndex = useMemo(() => buildLedgerIndex(transactions), [transactions]);
+  const ledgerIndex = useMemo(() => buildLedgerIndex(transactions), [transactions]);
 
-  const processedTransactions = useMemo(() => {
-    return queryLedgerIndex(ledgerSearchIndex, {
-      searchTerm,
-      selectedTypes,
-      filterClassification,
-      hideClosed,
-      sortKey: sortConfig.key,
-      sortDirection: sortConfig.direction
-    }).items;
-  }, [ledgerSearchIndex, searchTerm, sortConfig, selectedTypes, filterClassification, hideClosed]);
+  const liveMuleAccounts = useMemo(
+    () => evaluateLiveMuleProfiles(baseMuleAccounts, transactions, muleThresholds),
+    [baseMuleAccounts, transactions, muleThresholds]
+  );
 
-  // Universal cross-platform event index across Unified Activity Ledger + all Defense & Intelligence tools
-  const globalPlatformEvents = useMemo(
+  const activeMuleCount = useMemo(
+    () => liveMuleAccounts.filter((a) => a.status === 'Active').length,
+    [liveMuleAccounts]
+  );
+
+  const selectedTxMuleProfile = useMemo(
+    () => (selectedTx ? liveMuleAccounts.find((a) => a.accountId === selectedTx.userId) || null : null),
+    [selectedTx, liveMuleAccounts]
+  );
+
+  const siemEvents = useMemo(
     () =>
       normalizePlatformTelemetryToSiem({
         transactions,
-        intrusionEvents,
-        idsRules,
-        malwareEvents,
-        dlpEvents,
-        uebaAnomalies,
-        threatActors,
-        amlCases,
+        idsEvents,
+        malwareAlerts,
+        dlpIncidents,
+        uebaEntities,
+        threatIntel,
+        amlAlerts,
+        muleAccounts: liveMuleAccounts,
         securityLogs,
-        securityAlerts,
-        terminalLogs,
-        cases
       }),
-    [
-      transactions,
-      intrusionEvents,
-      idsRules,
-      malwareEvents,
-      dlpEvents,
-      uebaAnomalies,
-      threatActors,
-      amlCases,
-      securityLogs,
-      securityAlerts,
-      terminalLogs,
-      cases
-    ]
+    [transactions, idsEvents, malwareAlerts, dlpIncidents, uebaEntities, threatIntel, amlAlerts, liveMuleAccounts, securityLogs]
   );
 
-  const globalPlatformSiemIndex = useMemo(
-    () => buildSiemIndex(globalPlatformEvents, 8),
-    [globalPlatformEvents]
+  const siemSearchIndex = useMemo(() => buildSiemSearchIndex(siemEvents), [siemEvents]);
+
+  const siemIncidents = useMemo(
+    () => evaluateSiemCorrelations(siemEvents, siemRules, containedIncidentIds, escalatedIncidentCases),
+    [siemEvents, siemRules, containedIncidentIds, escalatedIncidentCases]
   );
 
-  const globalEventSearchResult = useMemo(() => {
-    const trimmed = searchTerm.trim();
-    if (!trimmed) {
-      return {
-        items: [] as SiemEvent[],
-        executionMs: 0,
-        candidatesEvaluated: 0,
-        totalEvents: globalPlatformEvents.length,
-        pruningPct: 0,
-        cacheHit: false,
-        strategy: 'FULL_SCAN' as const
-      };
-    }
-    return querySiemIndex(globalPlatformSiemIndex, {
-      query: trimmed,
-      sourceFilter: 'ALL',
-      severityFilter: 'ALL',
-      eventIdFilter: null
-    });
-  }, [globalPlatformSiemIndex, globalPlatformEvents.length, searchTerm]);
+  const globalSearchMatches = useMemo(() => {
+    if (!searchTerm.trim()) return [];
+    return querySiemIndex(siemSearchIndex, { queryText: searchTerm }).results;
+  }, [siemSearchIndex, searchTerm]);
 
-  const handleSelectGlobalEvent = useCallback(
-    (ev: SiemEvent) => {
-      if (ev.linkedTxId) {
-        const linkedTx = transactions.find(t => t.id === ev.linkedTxId);
-        if (linkedTx && ev.source === 'LEDGER') {
-          setSelectedTx(linkedTx);
-          setCurrentView('FORENSICS');
-          addLog(`GLOBAL_SEARCH: Opened Unified Activity Ledger event ${linkedTx.id} (${linkedTx.merchant}).`);
-          return;
-        }
-      }
-      setSiemExternalQuery(searchTerm.trim());
-      setSiemSelectedEventId(ev.id);
-      setCurrentView('SIEM');
-      addLog(`GLOBAL_SEARCH: Inspected ${ev.sourceLabel} event ${ev.id} in SIEM.`);
-    },
-    [transactions, searchTerm, addLog]
-  );
-
-  const handleExecuteGlobalEventSearch = useCallback(
-    (rawQuery: string) => {
-      const trimmed = rawQuery.trim();
-      setSiemExternalQuery(trimmed);
-      setSiemSelectedEventId(null);
-
-      if (!trimmed) {
-        setIsSearchDropdownOpen(false);
-        return;
-      }
-
-      const universalResult = querySiemIndex(globalPlatformSiemIndex, {
-        query: trimmed,
-        sourceFilter: 'ALL',
-        severityFilter: 'ALL',
-        eventIdFilter: null
-      });
-      const totalMatches = universalResult.items.length;
-      saveSearchToStorage(trimmed, totalMatches);
-      addLog(`SEARCH: Executed universal query "${trimmed}" — ${totalMatches} event(s) matched in ${universalResult.executionMs}ms.`);
-      setIsSearchDropdownOpen(false);
-
-      const hasLedgerMatches = processedTransactions.length > 0;
-      const hasNonLedgerMatches = universalResult.items.some(ev => ev.source !== 'LEDGER');
-
-      if (currentView === 'SIEM') {
-        return;
-      }
-      if (currentView === 'FORENSICS') {
-        if (!hasLedgerMatches && hasNonLedgerMatches) {
-          setCurrentView('SIEM');
-        }
-        return;
-      }
-      if (hasNonLedgerMatches || !hasLedgerMatches) {
-        setCurrentView('SIEM');
-      } else {
-        setCurrentView('FORENSICS');
-      }
-    },
-    [globalPlatformSiemIndex, processedTransactions.length, currentView, addLog]
-  );
-
-  interface TransactionGroup {
-    key: string;
-    label: string;
-    field: 'merchant' | 'accountNumber' | 'activityType' | 'status';
-    transactions: Transaction[];
-    totalVolume: number;
-    maxScore: number;
-    avgScore: number;
-    criticalCount: number;
-    blockedCount: number;
-    flaggedCount: number;
-    skimmingCount: number;
-    pinCompromisedCount: number;
-  }
-
-  const getTxAccountNumber = useCallback((tx: Transaction): string => {
-    const decryptedAcc = decryptTxField(tx, 'accountNumber');
-    if (decryptedAcc && decryptedAcc.trim()) return decryptedAcc;
-    if (tx.accountNumber && tx.accountNumber.trim()) return tx.accountNumber;
-    const decryptedCard = decryptTxField(tx, 'card');
-    if (decryptedCard && decryptedCard.trim()) return decryptedCard;
-    if (tx.card && tx.card.trim()) return tx.card;
-    return `ACC-${tx.userId ? tx.userId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase() : 'UNKNOWN'}`;
-  }, []);
-
-  const getTxGroupKeyAndLabel = useCallback((tx: Transaction, field: 'merchant' | 'accountNumber' | 'activityType' | 'status'): { key: string; label: string } => {
-    if (field === 'merchant') {
-      const m = (tx.merchant && tx.merchant.trim()) ? tx.merchant.trim() : 'Unknown Merchant';
-      return { key: m, label: m };
-    }
-    if (field === 'accountNumber') {
-      const acc = getTxAccountNumber(tx);
-      return { key: acc, label: acc };
-    }
-    if (field === 'activityType') {
-      const label = tx.activityType === 'login' ? 'Authentication / Login' : 'Financial Transaction';
-      return { key: tx.activityType || 'transaction', label };
-    }
-    if (field === 'status') {
-      const label = tx.status ? tx.status.toUpperCase() : 'UNKNOWN';
-      return { key: tx.status || 'unknown', label };
-    }
-    return { key: 'all', label: 'All Transactions' };
-  }, [getTxAccountNumber]);
-
-  const groupedLedgerData = useMemo(() => {
-    if (ledgerGroupBy === 'none') return [];
-
-    const groupMap = new Map<string, TransactionGroup>();
-
-    processedTransactions.forEach(tx => {
-      const { key, label } = getTxGroupKeyAndLabel(tx, ledgerGroupBy);
-      let group = groupMap.get(key);
-      if (!group) {
-        group = {
-          key,
-          label,
-          field: ledgerGroupBy,
-          transactions: [],
-          totalVolume: 0,
-          maxScore: 0,
-          avgScore: 0,
-          criticalCount: 0,
-          blockedCount: 0,
-          flaggedCount: 0,
-          skimmingCount: 0,
-          pinCompromisedCount: 0,
-        };
-        groupMap.set(key, group);
-      }
-      group.transactions.push(tx);
-      group.totalVolume += tx.amount || 0;
-      if (tx.score > group.maxScore) group.maxScore = tx.score;
-      if (getScoreSeverity(tx.score) === 'Critical' || tx.score >= 75) group.criticalCount++;
-      if (tx.status === TransactionStatus.BLOCKED) group.blockedCount++;
-      if (tx.status === TransactionStatus.FLAGGED) group.flaggedCount++;
-      if (tx.isSkimmingRisk) group.skimmingCount++;
-      if (tx.isPinCompromised) group.pinCompromisedCount++;
-    });
-
-    const list = Array.from(groupMap.values()).map(g => {
-      const totalScore = g.transactions.reduce((acc, t) => acc + t.score, 0);
-      g.avgScore = Math.round(totalScore / (g.transactions.length || 1));
-      return g;
-    });
-
-    // Sort groups: recurring activity (highest count) first, then highest risk score
-    return list.sort((a, b) => {
-      if (b.transactions.length !== a.transactions.length) {
-        return b.transactions.length - a.transactions.length;
-      }
-      return b.maxScore - a.maxScore;
-    });
-  }, [processedTransactions, ledgerGroupBy, getTxGroupKeyAndLabel]);
-
-  const toggleGroupCollapse = useCallback((groupKey: string) => {
-    setCollapsedGroupKeys(prev => ({
-      ...prev,
-      [groupKey]: !prev[groupKey]
-    }));
-  }, []);
-
-  const expandAllGroups = useCallback(() => {
-    setCollapsedGroupKeys({});
-    addLog('LEDGER_GROUP: Expanded all transaction groups.');
-  }, [addLog]);
-
-  const collapseAllGroups = useCallback(() => {
-    const newMap: Record<string, boolean> = {};
-    groupedLedgerData.forEach(g => {
-      newMap[g.key] = true;
-    });
-    setCollapsedGroupKeys(newMap);
-    addLog('LEDGER_GROUP: Collapsed all transaction groups.');
-  }, [groupedLedgerData, addLog]);
-
-  const toggleGroupSelection = useCallback((group: TransactionGroup, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSelectedTxIds(prev => {
-      const next = new Set(prev);
-      const allSelected = group.transactions.length > 0 && group.transactions.every(tx => next.has(tx.id));
-      if (allSelected) {
-        group.transactions.forEach(tx => next.delete(tx.id));
-        addLog(`LEDGER_GROUP: Deselected all ${group.transactions.length} records in "${group.label}".`);
-      } else {
-        group.transactions.forEach(tx => next.add(tx.id));
-        addLog(`LEDGER_GROUP: Selected all ${group.transactions.length} records in "${group.label}".`);
+  const recordRecentSearch = useCallback((term: string, hitCount?: number) => {
+    const cleaned = term.trim();
+    if (!cleaned) return;
+    const count =
+      typeof hitCount === 'number'
+        ? hitCount
+        : querySiemIndex(siemSearchIndex, { queryText: cleaned }).results.length;
+    setRecentSearches((prev) => {
+      const lower = cleaned.toLowerCase();
+      const next: RecentSearchEntry[] = [
+        { query: cleaned, timestamp: Date.now(), resultCount: count },
+        ...prev.filter((item) => item.query.toLowerCase() !== lower),
+      ].slice(0, 12);
+      try {
+        localStorage.setItem('define_recent_searches', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
       }
       return next;
     });
-  }, [addLog]);
+  }, [siemSearchIndex]);
+
+  const removeRecentSearch = useCallback((term: string) => {
+    const lower = term.trim().toLowerCase();
+    setRecentSearches((prev) => {
+      const next = prev.filter((item) => item.query.toLowerCase() !== lower);
+      try {
+        localStorage.setItem('define_recent_searches', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Automatically save settled search queries (>= 3 chars) after 1.2s pause
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    if (trimmed.length < 3) return;
+    const timer = setTimeout(() => {
+      recordRecentSearch(trimmed, globalSearchMatches.length);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [searchTerm, globalSearchMatches.length, recordRecentSearch]);
+
+  const handleSelectGlobalEvent = useCallback((ev: SiemEvent) => {
+    recordRecentSearch(searchTerm || ev.actor, globalSearchMatches.length);
+    if (ev.source === 'MULE') {
+      setCurrentView('MULE_DETECTION');
+      return;
+    }
+    if (ev.linkedTransactionId) {
+      const found = transactions.find((t) => t.id === ev.linkedTransactionId);
+      if (found) {
+        setSelectedTx(found);
+        setCurrentView('FORENSICS');
+        return;
+      }
+    }
+    setSiemPivotQuery(ev.id);
+    setCurrentView('SIEM');
+  }, [transactions, searchTerm, globalSearchMatches.length, recordRecentSearch]);
+
+  const handleQuickFlagTransaction = useCallback((txId: string, justification: string, internalNote: string) => {
+    const stamp = new Date().toLocaleTimeString();
+    const flagTag = `[QUICK FLAG ${stamp}] Justification: ${justification}${internalNote ? `\n[INTERNAL NOTE] ${internalNote}` : ''}`;
+    setTransactions((prev) =>
+      prev.map((tx) => {
+        if (tx.id !== txId) return tx;
+        const mergedNotes = tx.annotationNotes ? `${tx.annotationNotes}\n\n${flagTag}` : flagTag;
+        const updated: Transaction = {
+          ...tx,
+          status: TransactionStatus.FLAGGED,
+          annotation: 'Confirmed Fraud',
+          annotationNotes: mergedNotes,
+        };
+        void persistTransactionToFirestore(updated);
+        return updated;
+      })
+    );
+    setSelectedTx((prev) => {
+      if (!prev || prev.id !== txId) return prev;
+      const mergedNotes = prev.annotationNotes ? `${prev.annotationNotes}\n\n${flagTag}` : flagTag;
+      return {
+        ...prev,
+        status: TransactionStatus.FLAGGED,
+        annotation: 'Confirmed Fraud',
+        annotationNotes: mergedNotes,
+      };
+    });
+    addSecurityLog('QUICK_FLAG_ESCALATION', 'CRITICAL', `${txId} quick-flagged by ${currentAnalyst?.id || 'OPERATOR'}: ${justification}`);
+    pushToastAlert({
+      title: `Quick Flag Recorded (${txId})`,
+      detail: justification,
+      severity: 'HIGH',
+      transactionId: txId,
+    });
+  }, [addSecurityLog, currentAnalyst, pushToastAlert]);
+
+  const handleSaveInternalNote = useCallback((txId: string, internalNote: string) => {
+    const noteEntry = `[INTERNAL NOTE ${new Date().toLocaleTimeString()}] ${internalNote}`;
+    setTransactions((prev) =>
+      prev.map((tx) => {
+        if (tx.id !== txId) return tx;
+        const mergedNotes = tx.annotationNotes ? `${tx.annotationNotes}\n\n${noteEntry}` : noteEntry;
+        const updated = { ...tx, annotationNotes: mergedNotes };
+        void persistTransactionToFirestore(updated);
+        return updated;
+      })
+    );
+    setSelectedTx((prev) => {
+      if (!prev || prev.id !== txId) return prev;
+      const mergedNotes = prev.annotationNotes ? `${prev.annotationNotes}\n\n${noteEntry}` : noteEntry;
+      return { ...prev, annotationNotes: mergedNotes };
+    });
+    addSecurityLog('INTERNAL_NOTE_APPENDED', 'INFO', `Analyst note appended to ${txId}`);
+  }, [addSecurityLog]);
+
+  const handleRunSiemAttackDrill = useCallback(() => {
+    const ts = Date.now();
+    const drillIp = '185.220.101.4';
+    const drillActor = 'USR-8821';
+    const drillTxId = `TXN-DRILL-${ts.toString().slice(-4)}`;
+
+    const drillTx: Transaction = {
+      id: drillTxId,
+      userId: drillActor,
+      activityType: 'transaction',
+      amount: 74500,
+      merchant: 'Offshore VASP Bridge Desk',
+      merchantType: 'Wire Settlement',
+      location: 'Frankfurt Tor Exit',
+      type: 'Wire Transfer',
+      timestamp: ts,
+      card: '**** **** **** 8821',
+      score: 97,
+      reasons: ['Correlated 4-Source Attack Drill', 'Tor Exit Node Velocity Spike', 'Bypassed MFA Session'],
+      status: TransactionStatus.BLOCKED,
+      ipAddress: drillIp,
+      geoAccuracy: 120,
+      device: 'Headless Chromium Linux',
+      os: 'Linux x86_64',
+      accountAgeDays: 1240,
+    };
+
+    setTransactions((prev) => [drillTx, ...prev].slice(0, 60));
+    setIdsEvents((prev) => [
+      {
+        id: `IDS-DRILL-${ts.toString().slice(-4)}`,
+        timestamp: ts - 1500,
+        signatureId: 'SID-2099901',
+        signatureName: 'ET CRITICAL Automated SWIFT Wire Injection via Tor',
+        protocol: 'TLS/1.3',
+        sourceIp: drillIp,
+        destHost: 'swift-core.define-aplus.internal',
+        port: 443,
+        severity: 'CRITICAL',
+        action: 'Alert',
+        actor: drillActor,
+        mitreId: 'T1090.003',
+      },
+      ...prev,
+    ]);
+    setMalwareAlerts((prev) => [
+      {
+        id: `MAL-DRILL-${ts.toString().slice(-4)}`,
+        timestamp: ts - 3000,
+        endpoint: 'SWIFT-RELAY-01',
+        processName: 'swift_hook_loader.bin',
+        signature: 'FIN12.WireHook.MemoryLoader',
+        hash: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3f4f2a8c4e129b7a2c90184de',
+        severity: 'CRITICAL',
+        actor: drillActor,
+        ipAddress: drillIp,
+        status: 'Active',
+        mitreId: 'T1055',
+      },
+      ...prev,
+    ]);
+    setDlpIncidents((prev) => [
+      {
+        id: `DLP-DRILL-${ts.toString().slice(-4)}`,
+        timestamp: ts - 4500,
+        policyName: 'SWIFT Beneficiary & PAN Bulk Egress Guard',
+        dataClass: 'PAN/PCI',
+        channel: 'HTTPS Egress',
+        actor: drillActor,
+        ipAddress: drillIp,
+        recordCount: 22400,
+        severity: 'CRITICAL',
+        action: 'Blocked',
+      },
+      ...prev,
+    ]);
+    addSecurityLog('SIEM_4SOURCE_ATTACK_DRILL', 'CRITICAL', `Synthesized correlated Ledger + IDS + Malware + DLP attack chain from ${drillIp} (${drillActor}).`);
+    pushToastAlert({
+      title: '4-Source Correlated Attack Chain Detected',
+      detail: `${drillActor} (${drillIp}) triggered Ledger + IDS/IPS + Malware + DLP rules simultaneously.`,
+      severity: 'CRITICAL',
+      transactionId: drillTxId,
+    });
+  }, [addSecurityLog, pushToastAlert]);
+
+  const handleEscalateSiemIncident = useCallback((incident: SiemCorrelatedIncident) => {
+    const newCase = buildCaseFromSiemIncident(incident, currentAnalyst?.id || 'ANALYST-07');
+    setCases((prev) => [newCase, ...prev]);
+    setEscalatedIncidentCases((prev) => ({ ...prev, [incident.id]: newCase.id }));
+    addSecurityLog('SIEM_INCIDENT_ESCALATED', 'WARNING', `Escalated ${incident.ruleId} to ${newCase.id}`);
+    pushToastAlert({
+      title: `Case ${newCase.id} Created from SIEM`,
+      detail: `${incident.ruleName} escalated for forensic investigation.`,
+      severity: 'HIGH',
+    });
+  }, [currentAnalyst, addSecurityLog, pushToastAlert]);
+
+  const handleContainSiemIncident = useCallback((incident: SiemCorrelatedIncident) => {
+    setContainedIncidentIds((prev) => new Set(prev).add(incident.id));
+    setIdsEvents((prev) =>
+      prev.map((e) => (e.sourceIp === incident.ipAddress ? { ...e, action: 'Blocked' } : e))
+    );
+    setMalwareAlerts((prev) =>
+      prev.map((m) => (m.actor === incident.actor ? { ...m, status: 'Quarantined' } : m))
+    );
+    setUebaEntities((prev) =>
+      prev.map((u) => (u.actor === incident.actor ? { ...u, status: 'Session Revoked' } : u))
+    );
+    addSecurityLog('SIEM_CHAIN_AUTOCONTAINED', 'CRITICAL', `Contained attack chain ${incident.id} across IP ${incident.ipAddress} and actor ${incident.actor}.`);
+    pushToastAlert({
+      title: `Attack Chain Contained (${incident.ruleId})`,
+      detail: `Blocked ${incident.ipAddress}, quarantined endpoint, and revoked sessions for ${incident.actor}.`,
+      severity: 'INFO',
+    });
+  }, [addSecurityLog, pushToastAlert]);
+
+  const handleBlockIpFromSiem = useCallback((ip: string, reason: string) => {
+    setIdsEvents((prev) => prev.map((e) => (e.sourceIp === ip ? { ...e, action: 'Blocked' } : e)));
+    setThreatIntel((prev) => [
+      {
+        id: `TI-BLK-${Date.now().toString().slice(-4)}`,
+        iocType: 'IP',
+        value: ip,
+        threatActor: 'SIEM-AutoBlock',
+        campaign: reason.slice(0, 40),
+        confidence: 95,
+        severity: 'CRITICAL',
+        firstSeen: Date.now(),
+        hits: 1,
+        status: 'Blocklisted',
+      },
+      ...prev,
+    ]);
+    addSecurityLog('SIEM_IP_BLOCKLISTED', 'WARNING', `Blocklisted ${ip} from SIEM inspector (${reason}).`);
+    pushToastAlert({
+      title: `IP ${ip} Blocklisted`,
+      detail: 'Added to Threat Intel blocklist and pushed to edge IDS/IPS.',
+      severity: 'INFO',
+    });
+  }, [addSecurityLog, pushToastAlert]);
+
+  const handleDeployIdsDropFromSiem = useCallback((ev: SiemEvent) => {
+    setIdsEvents((prev) => [
+      {
+        id: `IDS-DROP-${Date.now().toString().slice(-4)}`,
+        timestamp: Date.now(),
+        signatureId: `SID-AUTO-${ev.riskScore}`,
+        signatureName: `SIEM Inline Drop: ${ev.title.slice(0, 56)}`,
+        protocol: 'HTTPS',
+        sourceIp: ev.ipAddress,
+        destHost: ev.entity,
+        port: 443,
+        severity: ev.severity,
+        action: 'Dropped',
+        actor: ev.actor,
+        mitreId: ev.mitreTechnique || 'T1071',
+      },
+      ...prev,
+    ]);
+    addSecurityLog('IDS_INLINE_DROP_DEPLOYED', 'WARNING', `Deployed inline IDS drop rule for ${ev.ipAddress} (${ev.id}).`);
+  }, [addSecurityLog]);
+
+  const handleExecuteContainmentPlaybook = useCallback((playbook: ContainmentPlaybook, target: string) => {
+    if (playbook.targetType === 'IP') {
+      handleBlockIpFromSiem(target, playbook.name);
+    } else if (playbook.targetType === 'Actor') {
+      setUebaEntities((prev) => prev.map((u) => (u.actor === target ? { ...u, status: 'Session Revoked' } : u)));
+      addSecurityLog('PLAYBOOK_IAM_REVOKE', 'CRITICAL', `Executed ${playbook.id} against ${target}.`);
+    } else if (playbook.targetType === 'Endpoint') {
+      setMalwareAlerts((prev) => prev.map((m) => ({ ...m, status: m.status === 'Active' ? 'Quarantined' : m.status })));
+      addSecurityLog('PLAYBOOK_EDR_QUARANTINE', 'CRITICAL', `Executed ${playbook.id} against ${target}.`);
+    } else {
+      setDlpIncidents((prev) => prev.map((d) => ({ ...d, action: 'Blocked' })));
+      addSecurityLog('PLAYBOOK_DLP_LOCKDOWN', 'CRITICAL', `Executed ${playbook.id} against ${target}.`);
+    }
+    pushToastAlert({
+      title: `Playbook ${playbook.id} Executed`,
+      detail: `${playbook.name} applied to ${target} with rollback snapshot.`,
+      severity: 'INFO',
+    });
+  }, [handleBlockIpFromSiem, addSecurityLog, pushToastAlert]);
+
+  const handleUpdateMuleAccountStatus = useCallback((id: string, status: MuleAccountStatus) => {
+    const target = liveMuleAccounts.find((a) => a.id === id);
+    setBaseMuleAccounts((prev) => {
+      const exists = prev.some((a) => a.id === id);
+      if (exists) {
+        return prev.map((a) => (a.id === id ? { ...a, status } : a));
+      }
+      if (target) {
+        return [{ ...target, status }, ...prev];
+      }
+      return prev;
+    });
+    const label = target ? `${target.accountId} (${target.ringId})` : id;
+    addSecurityLog('MULE_ACCOUNT_STATUS_UPDATED', status === 'Frozen' ? 'CRITICAL' : 'WARNING', `Mule account ${label} status changed to ${status}.`);
+    pushToastAlert({
+      title: `Mule Account ${status}`,
+      detail: `${label} updated to ${status} and synced to SIEM.`,
+      severity: status === 'Frozen' ? 'HIGH' : 'INFO',
+    });
+  }, [liveMuleAccounts, addSecurityLog, pushToastAlert]);
+
+  const handleInterdictMuleRing = useCallback((ring: MuleRingCluster) => {
+    setMuleRings((prev) => prev.map((r) => (r.id === ring.id ? { ...r, status: 'Interdicted' } : r)));
+    const memberSet = new Set(ring.memberAccountIds);
+    setBaseMuleAccounts((prev) =>
+      prev.map((a) => (memberSet.has(a.accountId) || a.ringId === ring.id ? { ...a, status: 'Frozen' } : a))
+    );
+    handleBlockIpFromSiem(ring.controllerIp, `Mule Ring Interdiction: ${ring.id}`);
+    const now = Date.now();
+    const newCase: Case = {
+      id: `CASE-MULE-${now.toString().slice(-6)}`,
+      transactionId: ring.id,
+      status: CaseStatus.ESCALATED,
+      assignedTo: currentAnalyst?.id || 'ADMIN-01',
+      openedAt: now,
+      updatedAt: now,
+      evidence: [...ring.memberAccountIds, ring.controllerIp],
+      notes: [
+        `[MULE RING INTERDICTION] ${ring.name} (${ring.id})`,
+        `Frozen Accounts: ${ring.memberAccountIds.join(', ')}`,
+        `Controller IP Blocklisted: ${ring.controllerIp} · Exposure: $${ring.totalFlowVolume.toLocaleString()}`,
+      ],
+    };
+    setCases((prev) => [newCase, ...prev]);
+    addSecurityLog('MULE_RING_INTERDICTED', 'CRITICAL', `Interdicted ${ring.id} (${ring.memberAccountIds.length} mule accounts frozen, IP ${ring.controllerIp} blocklisted, Case ${newCase.id} opened).`);
+    pushToastAlert({
+      title: `Mule Ring ${ring.id} Interdicted`,
+      detail: `Frozen ${ring.memberAccountIds.length} accounts, blocklisted ${ring.controllerIp}, and opened ${newCase.id}.`,
+      severity: 'CRITICAL',
+    });
+  }, [currentAnalyst, handleBlockIpFromSiem, addSecurityLog, pushToastAlert]);
+
+  const handleEscalateMuleCase = useCallback((account: MuleAccountProfile) => {
+    const now = Date.now();
+    const newCase: Case = {
+      id: `CASE-MULE-${now.toString().slice(-6)}`,
+      transactionId: account.linkedTransactionIds[0] || account.accountId,
+      status: CaseStatus.ESCALATED,
+      assignedTo: currentAnalyst?.id || 'ADMIN-01',
+      openedAt: now,
+      updatedAt: now,
+      evidence: [account.accountId, account.ringId, account.sharedDeviceHash, account.ipAddress],
+      notes: [
+        `[MULE ACCOUNT ESCALATION] ${account.accountId} (${account.typology})`,
+        `Pass-Through: ${account.passThroughRatioPct}% · Dwell: ${account.avgDwellMinutes}m · Fan-In: ${account.fanInSenders}`,
+        ...account.signals,
+      ],
+    };
+    setCases((prev) => [newCase, ...prev]);
+    addSecurityLog('MULE_CASE_ESCALATED', 'WARNING', `Escalated mule account ${account.accountId} to ${newCase.id}.`);
+    pushToastAlert({
+      title: `Escalated ${account.accountId} to ${newCase.id}`,
+      detail: `${account.typology} (${account.ringId}) added to Case Management.`,
+      severity: 'HIGH',
+    });
+  }, [currentAnalyst, addSecurityLog, pushToastAlert]);
+
+  const handleDraftSarFromMule = useCallback((account: MuleAccountProfile) => {
+    handleUpdateMuleAccountStatus(account.id, 'SAR Escalated');
+    const sarId = `AML-MULE-${Date.now().toString().slice(-4)}`;
+    const newAml: AmlAlert = {
+      id: sarId,
+      timestamp: Date.now(),
+      accountId: account.accountId,
+      typology: 'Money Mule Funnel',
+      amount: account.inboundVolume,
+      jurisdictionRoute: `${account.location} → ${account.ringId} Cash-Out`,
+      riskScore: account.muleScore,
+      severity: account.muleScore >= 85 ? 'CRITICAL' : 'HIGH',
+      sarStatus: 'SAR Drafted',
+      ipAddress: account.ipAddress,
+    };
+    setAmlAlerts((prev) => [newAml, ...prev]);
+    addSecurityLog('MULE_SAR_DRAFTED', 'CRITICAL', `Drafted FinCEN SAR ${sarId} for suspected mule ${account.accountId} ($${account.inboundVolume.toLocaleString()}).`);
+    pushToastAlert({
+      title: `FinCEN SAR Drafted (${sarId})`,
+      detail: `Created AML SAR record for ${account.accountId} ($${account.inboundVolume.toLocaleString()}).`,
+      severity: 'HIGH',
+    });
+  }, [handleUpdateMuleAccountStatus, addSecurityLog, pushToastAlert]);
+
+  const handleSimulateMuleBurst = useCallback(() => {
+    const ts = Date.now();
+    const suffix = ts.toString().slice(-4);
+    const txId = `TXN-MULE-${suffix}`;
+    const muleUser = `USR-M${suffix.slice(-3)}`;
+    const burstAmount = 34250;
+
+    const muleTx: Transaction = {
+      id: txId,
+      userId: muleUser,
+      activityType: 'transaction',
+      amount: burstAmount,
+      merchant: 'Offshore VASP Liquidity Bridge',
+      merchantType: 'Crypto',
+      location: 'Bucharest, RO',
+      type: 'Wire Transfer',
+      timestamp: ts,
+      card: 'N/A (Bank Rail)',
+      score: 96,
+      reasons: [
+        'Money Mule Funnel: 97% pass-through drained within 8 minutes of 6 P2P inflows',
+        'Shared headless device fingerprint DEV-FP-98A4C1 linked to RING-ALPHA-01',
+        'Newly onboarded synthetic account (11 days old)',
+      ],
+      status: TransactionStatus.FLAGGED,
+      ipAddress: '185.220.101.4',
+      geoAccuracy: 4,
+      device: 'Headless Chrome Relay',
+      os: 'Linux Container',
+      accountAgeDays: 11,
+      biometrics: { typingSpeed: 310, mouseJitter: 0.94, sessionDuration: 54 },
+    };
+
+    const newMuleProfile: MuleAccountProfile = {
+      id: `MULE-${suffix}`,
+      accountId: muleUser,
+      holderAlias: `Synthetic Funnel Conduit #${suffix.slice(-2)}`,
+      ringId: 'RING-ALPHA-01',
+      typology: 'Synthetic Mule Account',
+      muleScore: 97,
+      passThroughRatioPct: 97,
+      avgDwellMinutes: 8,
+      fanInSenders: 6,
+      fanOutRecipients: 1,
+      inboundVolume: burstAmount,
+      outboundVolume: Math.round(burstAmount * 0.97),
+      accountAgeDays: 11,
+      sharedDeviceHash: 'DEV-FP-98A4C1',
+      ipAddress: '185.220.101.4',
+      location: 'Bucharest, RO',
+      status: 'Active',
+      lastActivity: ts,
+      linkedTransactionIds: [txId],
+      signals: [
+        `Live burst: $${burstAmount.toLocaleString()} swept to Offshore VASP in 8 minutes`,
+        '6 unrelated retail P2P inflows structured below $6,000',
+        'Device hash DEV-FP-98A4C1 matches RING-ALPHA-01 controller cluster',
+      ],
+    };
+
+    setTransactions((prev) => [muleTx, ...prev]);
+    void persistTransactionToFirestore(muleTx);
+    setBaseMuleAccounts((prev) => [newMuleProfile, ...prev]);
+    setMuleRings((prev) =>
+      prev.map((r) =>
+        r.id === 'RING-ALPHA-01'
+          ? {
+              ...r,
+              status: 'Active',
+              totalFlowVolume: r.totalFlowVolume + burstAmount,
+              memberAccountIds: Array.from(new Set([...r.memberAccountIds, muleUser])),
+            }
+          : r
+      )
+    );
+    addSecurityLog('MULE_RING_BURST_DETECTED', 'CRITICAL', `Simulated mule burst: ${muleUser} swept $${burstAmount.toLocaleString()} (${txId}) via RING-ALPHA-01.`);
+    pushToastAlert({
+      title: `Mule Ring Burst Detected (${muleUser})`,
+      detail: `$${burstAmount.toLocaleString()} rapid pass-through linked to RING-ALPHA-01 & SIEM CORR-06.`,
+      severity: 'CRITICAL',
+      transactionId: txId,
+    });
+  }, [addSecurityLog, pushToastAlert]);
+
+  const handleGoogleSignIn = async () => {
+    setIsLoggingIn(true);
+    setLoginError(null);
+    try {
+      const user = await signInWithGoogle();
+      await syncUserProfile(user);
+      setCurrentAnalyst({
+        id: user.uid.slice(0, 12).toUpperCase(),
+        name: user.displayName || user.email?.split('@')[0] || 'Cloud Operator',
+        role: user.email === 'Camohg@gmail.com' ? 'administrator' : 'analyst',
+        clearance: user.email === 'Camohg@gmail.com' ? 5 : 4,
+        location: { city: 'Cloud SOC', coords: { lat: 37.7749, lng: -122.4194 } },
+        groupIds: ['GRP-ADMIN'],
+      });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Google Sign-In was cancelled or blocked.';
+      setLoginError(`Cloud Auth Notice: ${msg}`);
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const processedTransactions = useMemo(() => {
+    const indexedBase = searchTerm.trim() ? queryLedgerIndex(ledgerIndex, searchTerm) : transactions;
+    const filtered = indexedBase.filter(tx => {
+      const matchesType = selectedTypes.length === 0 || selectedTypes.includes(tx.type) || (selectedTypes.includes('Logins') && tx.activityType === 'login');
+      const matchesClassification = !filterClassification || tx.annotation?.toLowerCase() === filterClassification.toLowerCase();
+      const isClosed = tx.annotation === 'False Positive' || tx.annotation === 'Confirmed Fraud';
+      const matchesClosedFilter = !hideClosed || !isClosed;
+      return matchesType && matchesClassification && matchesClosedFilter;
+    });
+    
+    return [...filtered].sort((a, b) => {
+      const factor = sortConfig.direction === 'asc' ? 1 : -1;
+      if (a[sortConfig.key] < b[sortConfig.key]) return -1 * factor;
+      if (a[sortConfig.key] > b[sortConfig.key]) return 1 * factor;
+      return 0;
+    });
+  }, [ledgerIndex, transactions, searchTerm, sortConfig, selectedTypes, filterClassification, hideClosed]);
 
   useEffect(() => {
     const flagged = transactions.filter(t => t.status === TransactionStatus.FLAGGED).length;
@@ -2375,16 +3359,25 @@ const App: React.FC = () => {
   }, [transactions]);
 
   useEffect(() => {
-    if (currentAnalyst) getExpertSecurityTip(stats).then(tip => setSecurityTip(sanitizeModelOutput(tip)));
-  }, [stats, currentAnalyst]);
+    if (currentAnalyst) {
+      void getExpertSecurityTip({ total: transactions.length, flagged: stats.flagged, blocked: stats.blocked }, currentAnalyst).then(setSecurityTip);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentAnalyst?.id]);
 
   useEffect(() => {
-    if (!autoRefresh || isAuthLoading || !currentAnalyst) return;
-    const interval = setInterval(() => {
-      // 85% chance to generate a highly valid, low-risk transaction; 15% chance to generate mixed traffic (potentially suspicious)
-      const nextTx = Math.random() < 0.85 ? generateValidTransaction() : generateTransaction();
+    if (!autoRefresh) return;
+    const interval = setInterval(async () => {
+      const nextTx = await generateTransaction(transactions, cmekConfig);
       
       if (notificationsEnabled && (nextTx.status === TransactionStatus.FLAGGED || nextTx.status === TransactionStatus.BLOCKED)) {
+        playSecurityAlert();
+        pushToastAlert({
+          title: `${nextTx.status === TransactionStatus.BLOCKED ? 'Blocked' : 'Flagged'} ${nextTx.type}: $${nextTx.amount.toLocaleString()}`,
+          detail: `${nextTx.merchant} (${nextTx.userId}) · Score ${nextTx.score}%`,
+          severity: nextTx.status === TransactionStatus.BLOCKED ? 'CRITICAL' : 'HIGH',
+          transactionId: nextTx.id,
+        });
         setNewAlertIds(prev => {
           const next = new Set(prev);
           next.add(nextTx.id);
@@ -2399,147 +3392,53 @@ const App: React.FC = () => {
         }, 6000);
       }
 
-      // 1. Enrich with current context
-      const nextTxWithOwner = { ...nextTx, analystId: currentAnalyst.id };
+      setTransactions(prev => [nextTx, ...prev].slice(0, 50));
 
-      // 2. Persist real-time simulated transaction
-      if (auth.currentUser) {
-        setDoc(doc(db, 'transactions', nextTxWithOwner.id), nextTxWithOwner)
-          .catch(e => handleFirestoreError(e, OperationType.CREATE, 'transactions'));
-      } else {
-        setTransactions(prev => [nextTxWithOwner, ...prev].slice(0, 100));
-      }
-
-      // 3. Persist automated case
-      if (nextTxWithOwner.status === TransactionStatus.FLAGGED || nextTxWithOwner.status === TransactionStatus.BLOCKED || nextTxWithOwner.score >= 50) {
-        const caseId = `CASE-${nextTxWithOwner.id.split('-')[1] || Date.now()}`;
-        const newCase: Case = {
-          id: caseId,
-          transactionId: nextTxWithOwner.id,
-          status: CaseStatus.OPEN,
-          assignedTo: currentAnalyst.id,
-          assignedGroupId: Math.random() > 0.5 ? 'GRP-ALPHA' : 'GRP-BETA',
-          openedAt: nextTxWithOwner.timestamp,
-          updatedAt: nextTxWithOwner.timestamp,
-          evidence: [nextTxWithOwner.id],
-          notes: [`Real-time AI detection: ${nextTxWithOwner.reasons.join(', ')}`]
-        };
-        if (auth.currentUser) {
-          setDoc(doc(db, 'cases', caseId), newCase)
-            .then(() => {
-              // Background async trigger of Gemini AI reasoning
-              analyzeTransactionWithGemini(nextTxWithOwner, currentAnalyst)
-                .then(aiResult => {
-                  setDoc(doc(db, 'cases', caseId), { aiAnalysis: aiResult, updatedAt: Date.now() }, { merge: true })
-                    .catch(e => console.error("Could not update real-time case with Gemini reasoning:", e));
-                })
-                .catch(e => console.error("Background Gemini co-reasoning failure:", e));
-            })
-            .catch(e => handleFirestoreError(e, OperationType.CREATE, 'cases'));
-        } else {
-          setCases(prev => [newCase, ...prev].slice(0, 100));
-        }
+      if (nextTx.status === TransactionStatus.FLAGGED) {
+        setCases(prev => [
+          {
+            id: `CASE-${nextTx.id.split('-')[1]}`,
+            transactionId: nextTx.id,
+            status: CaseStatus.OPEN,
+            assignedGroupId: Math.random() > 0.5 ? 'GRP-ALPHA' : 'GRP-BETA',
+            openedAt: nextTx.timestamp,
+            updatedAt: nextTx.timestamp,
+            evidence: [nextTx.id],
+            notes: [`Real-time AI detection: ${nextTx.reasons.join(', ')}`]
+          },
+          ...prev
+        ]);
       }
     }, 10000);
     return () => clearInterval(interval);
-  }, [autoRefresh, isAuthLoading, currentAnalyst, notificationsEnabled, cmekConfig]);
+  }, [autoRefresh, transactions, notificationsEnabled]);
 
-  const handleRemoveThreatActor = (id: string) => {
-    setThreatActors(prev => prev.filter(actor => actor.id !== id));
-    addSecurityLog('THREAT_ACTOR_REMOVED', 'WARNING', `Threat actor ${id} removed from intelligence database by ${currentAnalyst?.id}`);
-    addLog(`Dossier for ${id} has been securely purged.`);
-  };
-
-  const handleBlockThreatActor = (id: string) => {
-    const actor = threatActors.find(a => a.id === id);
-    if (!actor) return;
-
-    setThreatActors(prev => prev.map(a => a.id === id ? { ...a, isBlocked: true } : a));
-    
-    const newRule: IdsRule = {
-      id: `BLOCK-${actor.id}-${Math.floor(Math.random() * 1000)}`,
-      name: `DEFENSE: ${actor.name}`,
-      description: `Targeted IPS block for ${actor.name}. Identified TTPs: ${actor.ttps.techniques.slice(0, 2).join(', ')}`,
-      isEnabled: true,
-      action: 'Block',
-      threshold: 1
-    };
-    
-    setIdsRules(prev => [...prev, newRule]);
-    addSecurityLog('IPS_TARGETED_BLOCK', 'CRITICAL', `Targeted block enforced for ${actor.name} (${actor.id}).`);
-    addLog(`ACTIVE DEFENSE: Targeted perimeter updated. ${actor.name} is now permanently blocked.`);
-  };
-
-  const handleBlockAllThreats = () => {
-    threatActors.forEach(actor => {
-      if (actor.isBlocked) return;
-      handleBlockThreatActor(actor.id);
-    });
-  };
-
-  const handleBlockAndHardenLazarus = useCallback(() => {
-    const actorId = 'TA-042';
-    
-    // 1. Mark as blocked if not already
-    setThreatActors(prev => prev.map(a => a.id === actorId ? { ...a, isBlocked: true } : a));
-
-    // 2. Enhance IPS Perimeter
-    const hardeningRules: IdsRule[] = [
-      { id: 'LOCK-042-X1', name: 'CRYPTO_PROTECT: Financial Vault Lockdown', description: 'Blocking unauthorized egress to suspected Lazarus C2 financial infrastructure.', isEnabled: true, action: 'Block' },
-      { id: 'LOCK-042-X2', name: 'HEURISTIC: Social Engineering Shield', description: 'Harden inbound communication headers for Lazarus spearphishing patterns.', isEnabled: true, action: 'Block' }
-    ];
-    setIdsRules(prev => {
-      const existingIds = prev.map(r => r.id);
-      const newRules = hardeningRules.filter(r => !existingIds.includes(r.id));
-      return [...prev, ...newRules];
-    });
-
-    // 3. VPC Hardening
-    setVpcPerimeter(prev => ({
-      ...prev,
-      restrictedServices: Array.from(new Set([...prev.restrictedServices, 'crypto.googleapis.com', 'compute.googleapis.com']))
+  const handleCSVUpload = (data: any[]) => {
+    const newTransactions: Transaction[] = data.map(item => ({
+      id: item.id || `TX-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
+      userId: item.userId || 'USER-UNKNOWN',
+      activityType: (item.activityType as ActivityType) || 'transaction',
+      amount: Number(item.amount) || 0,
+      merchant: item.merchant || 'Unknown Merchant',
+      merchantType: item.merchantType || 'Retail',
+      location: item.location || 'Unknown',
+      type: item.type || 'e-Commerce',
+      timestamp: Number(item.timestamp) || Date.now(),
+      card: item.card || '**** **** **** 0000',
+      score: Number(item.score) || Math.floor(Math.random() * 100),
+      reasons: Array.isArray(item.reasons) ? item.reasons : (item.reasons ? String(item.reasons).split(',') : []),
+      status: (item.status as TransactionStatus) || TransactionStatus.APPROVED,
+      ipAddress: item.ipAddress || '127.0.0.1',
+      geoAccuracy: Number(item.geoAccuracy) || 10,
+      device: item.device || 'Unknown Device',
+      os: item.os || 'Unknown OS',
+      accountAgeDays: Number(item.accountAgeDays) || (USER_ACCOUNT_AGES[item.userId] || 365),
     }));
 
-    // 4. Critical Audit Log
-    addSecurityLog('HARDENING_PROTOCOL_EXECUTED', 'CRITICAL', 'PLATFORM HARDENING: Zero-Trust perimeter established specifically for Lazarus Gourd (TA-042). All crypto-related services locked to high-assurance access levels.');
-    addLog('CRITICAL: Platform hardening successfully deployed against Lazarus Gourd signatures.');
-  }, [addLog, addSecurityLog]);
-
-  const handleBlockAndHardenSilverfish = useCallback(() => {
-    const actorId = 'TA-019';
-    
-    // 1. Mark as blocked
-    setThreatActors(prev => prev.map(a => a.id === actorId ? { ...a, isBlocked: true } : a));
-
-    // 2. Enhance IPS Perimeter
-    const hardeningRules: IdsRule[] = [
-      { id: 'LOCK-019-X1', name: 'SUPPLY_CHAIN_SHIELD: Binary Integrity', description: 'Blocking execution of unsigned binaries across industrial zones.', isEnabled: true, action: 'Block' },
-      { id: 'LOCK-019-X2', name: 'LATERAL_SENTRY: Credential Isolation', description: 'Restricting NTLM/Kerberos traversal in micro-segmented zones.', isEnabled: true, action: 'Block' }
-    ];
-    setIdsRules(prev => {
-      const existingIds = prev.map(r => r.id);
-      const newRules = hardeningRules.filter(r => !existingIds.includes(r.id));
-      return [...prev, ...newRules];
-    });
-
-    // 3. VPC Hardening
-    setVpcPerimeter(prev => ({
-      ...prev,
-      restrictedServices: Array.from(new Set([...prev.restrictedServices, 'artifactregistry.googleapis.com', 'container.googleapis.com']))
-    }));
-
-    // 4. Critical Audit Log
-    addSecurityLog('HARDENING_PROTOCOL_EXECUTED', 'CRITICAL', 'PLATFORM HARDENING: Industrial-grade integrity protocols activated for SILVERFISH-7 (TA-019).');
-    addLog('CRITICAL: Platform hardening successfully deployed against SILVERFISH-7 supply-chain signatures.');
-  }, [addLog, addSecurityLog]);
-
-  const handleHardenActor = useCallback((id: string) => {
-    if (id === 'TA-042') {
-      handleBlockAndHardenLazarus();
-    } else if (id === 'TA-019') {
-      handleBlockAndHardenSilverfish();
-    }
-  }, [handleBlockAndHardenLazarus, handleBlockAndHardenSilverfish]);
+    setTransactions(prev => [...newTransactions, ...prev].slice(0, 100));
+    addSecurityLog('DATA_INGESTION', 'INFO', `Bulk ingestion of ${newTransactions.length} transactions executed by ${currentAnalyst?.id}`);
+    addLog(`Successfully ingested ${newTransactions.length} transactions via CSV.`);
+  };
 
   const handleSort = (key: SortKey) => {
     setSortConfig(prev => ({
@@ -2567,868 +3466,30 @@ const App: React.FC = () => {
     setCurrentView('FORENSICS');
     try {
       const result = await analyzeTransactionWithGemini(tx, currentAnalyst);
-      
-      // Apply Output Filtering to all string fields in the result
-      const sanitizedResult: AIAnalysisResult = {
-        ...result,
-        forensicSummary: sanitizeModelOutput(result.forensicSummary),
-        recommendedAction: sanitizeModelOutput(result.recommendedAction),
-        behavioralInsight: sanitizeModelOutput(result.behavioralInsight),
-        keyRiskFactors: result.keyRiskFactors.map(rf => ({
-          ...rf,
-          factor: sanitizeModelOutput(rf.factor)
-        }))
-      };
-      
-      setAnalysis(sanitizedResult);
+      setAnalysis(result);
       addLog(`Forensic scan complete for ${tx.id}.`);
-    } catch (_err) {
-      if (_err instanceof SecurityGuardrailError) {
-        addLog(`SECURITY_ALERT: ${_err.message}`);
-        addSecurityLog('GUARDRAIL_TRIGGERED', 'CRITICAL', `Action: ${_err.type} | Details: ${_err.message}`);
-        setGuardrailTriggers(prev => prev + 1);
-        setModelHealth('Attacked');
-      } else {
-        addLog(`ERR: Forensic scan failed.`);
-        addSecurityLog('MODEL_ERROR', 'WARNING', `Scan failed for ${tx.id}`);
-      }
+    } catch (err) {
+      addLog(`ERR: Forensic scan failed.`);
+      addSecurityLog('MODEL_ERROR', 'WARNING', `Scan failed for ${tx.id}`);
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  const triggerToast = useCallback((tx: Transaction) => {
-    const score = tx.score ?? 70;
-    if (score < alertThreshold && tx.status !== TransactionStatus.FLAGGED && tx.status !== TransactionStatus.BLOCKED) {
-      return;
+  const handleUpdateAnnotation = (txId: string, annotation: any) => {
+    setTransactions(prev => prev.map(tx => tx.id === txId ? { ...tx, annotation } : tx));
+    if (selectedTx?.id === txId) {
+      setSelectedTx(prev => prev ? { ...prev, annotation } : null);
     }
-
-    const newAlert: SecurityAlert = {
-      id: `alert-${tx.id}-${Date.now()}`,
-      type: tx.status,
-      message: `${tx.status === TransactionStatus.BLOCKED ? 'CRITICAL INTERDICTION' : 'SUSPICIOUS TRANSACTION DETECTED'}: Transaction ${tx.id} ($${tx.amount?.toLocaleString()}) flagged at ${tx.merchant}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      transaction: tx,
-      read: false,
-      acknowledged: false,
-      severity: score >= 85 || tx.status === TransactionStatus.BLOCKED ? 'CRITICAL' : score >= 70 ? 'HIGH' : 'MEDIUM',
-      riskScore: score,
-      reasons: tx.reasons
-    };
-
-    setSecurityAlerts(prev => {
-      if (prev.some(a => a.transaction?.id === tx.id)) return prev;
-      return [...prev, newAlert];
-    });
-
-    setNewAlertIds(prev => {
-      const next = new Set(prev);
-      next.add(tx.id);
-      return next;
-    });
-
-    setTimeout(() => {
-      setNewAlertIds(prev => {
-        const next = new Set(prev);
-        next.delete(tx.id);
-        return next;
-      });
-    }, 6000);
-  }, [alertThreshold]);
-
-  const handleAcknowledgeAlert = useCallback((alertId: string) => {
-    setSecurityAlerts(prev => prev.map(a => a.id === alertId ? { ...a, acknowledged: true, read: true } : a));
-  }, []);
-
-  const handleDismissAlertToast = useCallback((alertId: string) => {
-    setSecurityAlerts(prev => prev.map(a => a.id === alertId ? { ...a, read: true } : a));
-  }, []);
-
-  const handleDismissAllAlertToasts = useCallback(() => {
-    setSecurityAlerts(prev => prev.map(a => ({ ...a, read: true })));
-  }, []);
-
-  const handleRemoveAlertFromStream = useCallback((alertId: string) => {
-    setSecurityAlerts(prev => prev.filter(a => a.id !== alertId));
-  }, []);
-
-  const handleAcknowledgeAllAlerts = () => {
-    setSecurityAlerts(prev => prev.map(a => ({ ...a, acknowledged: true, read: true })));
-    addLog('ALERT_CENTER: Acknowledged all active suspicious transaction alerts.');
-  };
-
-  const handleClearAllAlerts = () => {
-    setSecurityAlerts([]);
-    addLog('ALERT_CENTER: Cleared real-time alert stream.');
-  };
-
-  const handleBlockTxFromAlert = async (txId: string) => {
-    setTransactions(prev => prev.map(t => t.id === txId ? {
-      ...t,
-      status: TransactionStatus.BLOCKED,
-      reasons: [...(t.reasons || []), 'INTERDICTED_VIA_REALTIME_ALERT_CENTER']
-    } : t));
-
-    setSecurityAlerts(prev => prev.map(a => a.transaction?.id === txId ? {
-      ...a,
-      read: true,
-      acknowledged: true,
-      transaction: { ...a.transaction, status: TransactionStatus.BLOCKED }
-    } : a));
-
-    addLog(`INTERDICTION_EXECUTE: Transaction ${txId} blocked via Real-Time Alert Center.`);
-    addSecurityLog('ALERT_INTERDICTION', 'CRITICAL', `Analyst ${currentAnalyst?.id || 'SYSTEM'} interdicted TX ${txId}`);
-
-    if (auth.currentUser) {
-      try {
-        await setDoc(doc(db, 'transactions', txId), {
-          status: TransactionStatus.BLOCKED,
-          reasons: ['INTERDICTED_VIA_REALTIME_ALERT_CENTER']
-        }, { merge: true });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`);
-      }
-    }
-  };
-
-  const handleInspectTxFromAlert = (alert: SecurityAlert) => {
-    handleDismissAlertToast(alert.id);
-    if (alert.transaction) {
-      handleAnalyze(alert.transaction);
-      setCurrentView('FORENSICS');
-    }
-  };
-
-  const handleTriggerTestAlert = () => {
-    const testTx = generateTransaction();
-    testTx.score = 92;
-    testTx.status = TransactionStatus.FLAGGED;
-    testTx.reasons = ['TEST_ALERT_TRIGGERED', 'GEO_JUMP_SUSPICION', 'HIGH_VELOCITY_STRUCTURING'];
-    triggerToast(testTx);
-    addLog('ALERT_TEST: Generated synthetic real-time suspicious transaction alert.');
-  };
-
-  const handleUpdateAnnotation = async (txId: string, annotation: any) => {
-    setTransactions(prev => prev.map(t => t.id === txId ? { ...t, annotation } : t));
-    setSelectedTx(prev => prev && prev.id === txId ? { ...prev, annotation } : prev);
-    setTxTimelineEvents(prev => ({
-      ...prev,
-      [txId]: [
-        ...(prev[txId] || []),
-        {
-          id: `tl-custom-cls-${Date.now()}`,
-          timestamp: Date.now(),
-          category: 'STATUS',
-          title: `Classification Updated → ${annotation}`,
-          description: `Analyst ${currentAnalyst?.name || 'Operator'} updated forensic classification to "${annotation}".`,
-          severity: annotation === 'Confirmed Fraud' || annotation === 'Critical' ? 'CRITICAL' : 'INFO',
-          actor: currentAnalyst?.name || 'Forensic Analyst',
-          badge: 'STATUS CHANGE',
-          metadata: [{ label: 'New Classification', value: String(annotation) }]
-        }
-      ]
-    }));
     addLog(`Updated annotation for ${txId} to ${annotation}`);
-
-    if (auth.currentUser) {
-      try {
-        await setDoc(doc(db, 'transactions', txId), { annotation }, { merge: true });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`);
-      }
-    }
   };
 
-  const handleUpdateAnnotationNotes = async (txId: string, notes: string, isAutoSave = false) => {
-    setTransactions(prev => prev.map(t => t.id === txId ? { ...t, annotationNotes: notes } : t));
-    setSelectedTx(prev => prev && prev.id === txId ? { ...prev, annotationNotes: notes } : prev);
-    try {
-      localStorage.setItem(
-        `forensic_dossier_autosave_${txId}`,
-        JSON.stringify({
-          txId,
-          notes,
-          savedAt: new Date().toISOString(),
-          mode: isAutoSave ? 'AUTO_30S' : 'MANUAL',
-        })
-      );
-    } catch {
-      // ignore storage quota errors
-    }
-    if (notes.trim()) {
-      setTxTimelineEvents(prev => {
-        const existing = prev[txId] || [];
-        // Avoid duplicating identical consecutive auto-save timeline events
-        const lastNoteEvent = [...existing].reverse().find(ev => ev.category === 'NOTE');
-        if (isAutoSave && lastNoteEvent && lastNoteEvent.description === notes) {
-          return prev;
-        }
-        return {
-          ...prev,
-          [txId]: [
-            ...existing,
-            {
-              id: `tl-custom-note-${Date.now()}`,
-              timestamp: Date.now(),
-              category: 'NOTE',
-              title: isAutoSave
-                ? 'Forensic Dossier Auto-Saved (30s Checkpoint)'
-                : 'Forensic Annotation Note Updated',
-              description: notes,
-              severity: 'INFO',
-              actor: currentAnalyst?.name || 'Forensic Analyst',
-              badge: isAutoSave ? 'AUTO-SAVE (30s)' : 'ANALYST NOTE',
-              metadata: [
-                { label: 'Record ID', value: txId },
-                { label: 'Persistence', value: isAutoSave ? '30s Auto-Save' : 'Manual Commit' },
-              ]
-            }
-          ]
-        };
-      });
-    }
-
-    if (auth.currentUser) {
-      try {
-        await setDoc(doc(db, 'transactions', txId), { annotationNotes: notes }, { merge: true });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`);
-      }
+  const handleUpdateAnnotationNotes = (txId: string, notes: string) => {
+    setTransactions(prev => prev.map(tx => tx.id === txId ? { ...tx, annotationNotes: notes } : tx));
+    if (selectedTx?.id === txId) {
+      setSelectedTx(prev => prev ? { ...prev, annotationNotes: notes } : null);
     }
   };
-
-  const [quickFlagCommitMap, setQuickFlagCommitMap] = useState<Record<string, QuickFlagFirestoreCommitState>>({});
-  const [showNotesCardQuickFlagPrompt, setShowNotesCardQuickFlagPrompt] = useState(false);
-  const [notesCardQuickFlagJustification, setNotesCardQuickFlagJustification] = useState('');
-  const [notesCardQuickFlagInternalNote, setNotesCardQuickFlagInternalNote] = useState('');
-  const [notesCardQuickFlagError, setNotesCardQuickFlagError] = useState<string | null>(null);
-  const [isGeneratingNotesCardAiSuggestion, setIsGeneratingNotesCardAiSuggestion] = useState(false);
-  const [notesCardAiSuggestionMeta, setNotesCardAiSuggestionMeta] = useState<{
-    source: 'GEMINI_AI' | 'FORENSIC_SYNTHESIS';
-    evidenceSignals: string[];
-    recommendedAction?: string;
-  } | null>(null);
-
-  const handleGenerateQuickFlagAiJustification = async (
-    targetTx: Transaction,
-    forceRefresh = false
-  ): Promise<QuickFlagAiSuggestionResult> => {
-    const timelineEvents = (txTimelineEvents[targetTx.id] || []).map(
-      ev => `${ev.timestamp} [${ev.category}] ${ev.title}: ${ev.details}`
-    );
-    const existingNotes = [
-      targetTx.annotationNotes || '',
-      notesCardQuickFlagInternalNote.trim()
-    ]
-      .filter(Boolean)
-      .join(' | ');
-
-    const result = await generateQuickFlagAiJustification(targetTx, analysis, currentAnalyst, {
-      timelineEvents,
-      existingNotes,
-      forceRefresh
-    });
-    addLog(
-      `QUICK_FLAG_AI_SUGGESTION: Synthesized fraud investigation summary for ${targetTx.id} (${result.source}) across ${result.evidenceSignals.length} evidence signals.`
-    );
-    addSecurityLog(
-      'QUICK_FLAG_AI_SUGGESTION',
-      'INFO',
-      `Generated AI fraud investigation summary (${result.source}) for ${targetTx.id} across ${result.evidenceSignals.length} evidence signals.`
-    );
-    return result;
-  };
-
-  const handleTriggerNotesCardAiSuggestion = async (targetTx: Transaction) => {
-    if (isGeneratingNotesCardAiSuggestion) return;
-    setIsGeneratingNotesCardAiSuggestion(true);
-    setNotesCardQuickFlagError(null);
-    try {
-      const result = await handleGenerateQuickFlagAiJustification(
-        targetTx,
-        Boolean(notesCardAiSuggestionMeta)
-      );
-      if (result?.suggestion) {
-        setNotesCardQuickFlagJustification(result.suggestion);
-        setNotesCardAiSuggestionMeta({
-          source: result.source,
-          evidenceSignals: result.evidenceSignals || [],
-          recommendedAction: result.recommendedAction
-        });
-      }
-    } catch (err) {
-      setNotesCardQuickFlagError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to synthesize AI summary right now. Select a preset or type manually.'
-      );
-    } finally {
-      setIsGeneratingNotesCardAiSuggestion(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!showNotesCardQuickFlagPrompt) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowNotesCardQuickFlagPrompt(false);
-        setNotesCardQuickFlagError(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showNotesCardQuickFlagPrompt]);
-
-  const handleQuickFlagConfirmedFraud = async (
-    txToFlag?: Transaction | null,
-    justificationNote?: string,
-    internalNote?: string
-  ) => {
-    const targetTx = txToFlag || selectedTx;
-    if (!targetTx) return;
-
-    const existingJustification = quickFlagCommitMap[targetTx.id]?.justificationNote || '';
-    const trimmedJustification = (justificationNote ?? existingJustification).trim();
-    if (!trimmedJustification) {
-      setShowNotesCardQuickFlagPrompt(true);
-      setNotesCardQuickFlagError('Mandatory justification note is required before classifying as Confirmed Fraud.');
-      return;
-    }
-
-    const existingInternalNote = quickFlagCommitMap[targetTx.id]?.internalNote || '';
-    const trimmedInternalNote = (internalNote ?? notesCardQuickFlagInternalNote ?? existingInternalNote).trim();
-
-    const now = Date.now();
-    const timeStampStr = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const firestorePath = `transactions/${targetTx.id}`;
-    const activeFirebaseUser = auth.currentUser;
-    const isAuthVerified = Boolean(activeFirebaseUser);
-    const authIdentity = activeFirebaseUser?.email || activeFirebaseUser?.uid || null;
-    const operatorName = currentAnalyst?.name || activeFirebaseUser?.displayName || 'Forensic Analyst';
-
-    const baseQuickFlagTag = 'SYS_ALERT_CONFIRMED_FRAUD';
-    const systemAlertTag = `${baseQuickFlagTag} // JUSTIFICATION: ${trimmedJustification}`;
-
-    // Phase 1: Explicitly verify authentication state before database write
-    setQuickFlagCommitMap(prev => ({
-      ...prev,
-      [targetTx.id]: {
-        txId: targetTx.id,
-        phase: 'VERIFYING_AUTH',
-        isAuthVerified,
-        authUid: activeFirebaseUser?.uid || null,
-        authEmail: activeFirebaseUser?.email || null,
-        operatorName,
-        firestorePath,
-        committedAt: null,
-        justificationNote: trimmedJustification,
-        internalNote: trimmedInternalNote || undefined,
-        systemAlertTag
-      }
-    }));
-
-    const nextStatus = targetTx.status === TransactionStatus.BLOCKED ? TransactionStatus.BLOCKED : TransactionStatus.FLAGGED;
-    const nextReasons = Array.from(
-      new Set([
-        ...(targetTx.reasons || []).filter(r => !r.startsWith('SYS_ALERT_CONFIRMED_FRAUD // JUSTIFICATION:')),
-        baseQuickFlagTag,
-        systemAlertTag
-      ])
-    );
-    const authAuditSuffix = isAuthVerified
-      ? `Auth verified (${authIdentity}) — triggering asynchronous Firestore commit to ${firestorePath}.`
-      : `Local operator session (${operatorName}) — queued for authenticated Firestore commit to ${firestorePath}.`;
-    const internalNoteClause = trimmedInternalNote ? ` Internal Note: "${trimmedInternalNote}".` : '';
-    const quickFlagNoteEntry = `[${timeStampStr}] [QUICK FLAG // CONFIRMED FRAUD] [${systemAlertTag}] Transaction immediately classified as Confirmed Fraud. Mandatory Justification: "${trimmedJustification}".${internalNoteClause} ${authAuditSuffix}`;
-    const nextAnnotationNotes = targetTx.annotationNotes?.trim()
-      ? `${targetTx.annotationNotes.trim()}\n${quickFlagNoteEntry}`
-      : quickFlagNoteEntry;
-
-    setTransactions(prev =>
-      prev.map(t =>
-        t.id === targetTx.id
-          ? {
-              ...t,
-              annotation: 'Confirmed Fraud',
-              status: nextStatus,
-              reasons: nextReasons,
-              annotationNotes: nextAnnotationNotes
-            }
-          : t
-      )
-    );
-
-    setSelectedTx(prev =>
-      prev && prev.id === targetTx.id
-        ? {
-            ...prev,
-            annotation: 'Confirmed Fraud',
-            status: nextStatus,
-            reasons: nextReasons,
-            annotationNotes: nextAnnotationNotes
-          }
-        : prev
-    );
-
-    const systemAlertTimelineEvent: ForensicTimelineEvent = {
-      id: `tl-quickflag-alert-${now}`,
-      timestamp: now,
-      category: 'ALERT',
-      title: `SYSTEM ALERT TAG: Confirmed Fraud [QUICK FLAG] — ${trimmedJustification}`,
-      description: `System-generated alert tag [${systemAlertTag}] triggered via Notes Quick Flag for ${targetTx.id} (${targetTx.merchant}, $${(targetTx.amount || 0).toLocaleString()}). Mandatory Justification: "${trimmedJustification}".${internalNoteClause} Classification locked to Confirmed Fraud. ${authAuditSuffix}`,
-      severity: 'CRITICAL',
-      actor: `System Alert Engine // ${operatorName}`,
-      badge: systemAlertTag,
-      metadata: [
-        { label: 'Alert Tag', value: systemAlertTag },
-        { label: 'Mandatory Justification', value: trimmedJustification },
-        ...(trimmedInternalNote ? [{ label: 'Internal Note (Optional)', value: trimmedInternalNote }] : []),
-        { label: 'Classification', value: 'Confirmed Fraud' },
-        { label: 'Status', value: nextStatus },
-        { label: 'Auth State', value: isAuthVerified ? `VERIFIED (${authIdentity})` : 'LOCAL_OPERATOR' },
-        { label: 'Firestore Target', value: firestorePath },
-        { label: 'Risk Score', value: `${targetTx.score}%` }
-      ]
-    };
-
-    setTxTimelineEvents(prev => ({
-      ...prev,
-      [targetTx.id]: [...(prev[targetTx.id] || []), systemAlertTimelineEvent]
-    }));
-
-    const quickFlagSecurityAlert: SecurityAlert = {
-      id: `ALERT-QF-${now.toString(36).toUpperCase()}`,
-      type: nextStatus,
-      message: `QUICK FLAG: ${targetTx.id} classified as Confirmed Fraud (${targetTx.merchant}) — [${systemAlertTag}]`,
-      timestamp: timeStampStr,
-      read: false,
-      acknowledged: false,
-      severity: 'CRITICAL',
-      transaction: {
-        ...targetTx,
-        annotation: 'Confirmed Fraud',
-        status: nextStatus,
-        reasons: nextReasons
-      },
-      riskScore: Math.max(targetTx.score || 0, 95),
-      reasons: nextReasons
-    };
-
-    setSecurityAlerts(prev => [quickFlagSecurityAlert, ...prev]);
-
-    addLog(
-      `QUICK_FLAG_EXECUTED: Transaction ${targetTx.id} classified as 'Confirmed Fraud' [AuthVerified=${isAuthVerified}] with system alert tag [${systemAlertTag}] added to timeline.`
-    );
-    addSecurityLog(
-      'QUICK_FLAG_CONFIRMED_FRAUD',
-      'CRITICAL',
-      `Transaction ${targetTx.id} classified as Confirmed Fraud via Quick Flag by ${operatorName} [${systemAlertTag}] (AuthVerified=${isAuthVerified})`
-    );
-
-    // Schema-compliant payload satisfying firestore.rules isValidTransaction() and firebase-blueprint.json
-    const firestoreTransactionPayload = {
-      id: String(targetTx.id).slice(0, 128),
-      userId: String(targetTx.userId || activeFirebaseUser?.uid || currentAnalyst?.id || 'SYSTEM_OPERATOR').slice(0, 128),
-      activityType: targetTx.activityType === 'login' ? 'login' : 'transaction',
-      amount: typeof targetTx.amount === 'number' && Number.isFinite(targetTx.amount) ? targetTx.amount : 0,
-      merchant: String(targetTx.merchant || 'Unknown Merchant').slice(0, 256),
-      score: typeof targetTx.score === 'number' && Number.isFinite(targetTx.score) ? targetTx.score : 95,
-      status: String(nextStatus).slice(0, 64),
-      annotation: 'Confirmed Fraud',
-      reasons: nextReasons.slice(0, 25).map(r => String(r).slice(0, 256)),
-      annotationNotes: String(nextAnnotationNotes).slice(0, 16384),
-      timestamp: typeof targetTx.timestamp === 'number' ? targetTx.timestamp : now
-    };
-
-    // Phase 2: Verify authentication state & trigger asynchronous Firestore update
-    if (auth.currentUser) {
-      setQuickFlagCommitMap(prev => ({
-        ...prev,
-        [targetTx.id]: {
-          txId: targetTx.id,
-          phase: 'PERSISTING_FIRESTORE',
-          isAuthVerified: true,
-          authUid: auth.currentUser?.uid || null,
-          authEmail: auth.currentUser?.email || null,
-          operatorName,
-          firestorePath,
-          committedAt: null,
-          justificationNote: trimmedJustification,
-          internalNote: trimmedInternalNote || undefined,
-          systemAlertTag
-        }
-      }));
-
-      try {
-        await setDoc(
-          doc(db, 'transactions', targetTx.id),
-          firestoreTransactionPayload,
-          { merge: true }
-        );
-        const committedTimeStr = new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-        });
-        setQuickFlagCommitMap(prev => ({
-          ...prev,
-          [targetTx.id]: {
-            txId: targetTx.id,
-            phase: 'COMMITTED_FIRESTORE',
-            isAuthVerified: true,
-            authUid: auth.currentUser?.uid || null,
-            authEmail: auth.currentUser?.email || null,
-            operatorName,
-            firestorePath,
-            committedAt: committedTimeStr,
-            justificationNote: trimmedJustification,
-            internalNote: trimmedInternalNote || undefined,
-            systemAlertTag
-          }
-        }));
-        addLog(
-          `FIRESTORE_QUICK_FLAG_COMMITTED: Permanently recorded 'Confirmed Fraud' status & tag [${systemAlertTag}] for ${firestorePath} (UID: ${auth.currentUser.uid})`
-        );
-      } catch (err: any) {
-        setQuickFlagCommitMap(prev => ({
-          ...prev,
-          [targetTx.id]: {
-            txId: targetTx.id,
-            phase: 'FIRESTORE_ERROR',
-            isAuthVerified: true,
-            authUid: auth.currentUser?.uid || null,
-            authEmail: auth.currentUser?.email || null,
-            operatorName,
-            firestorePath,
-            committedAt: null,
-            justificationNote: trimmedJustification,
-            internalNote: trimmedInternalNote || undefined,
-            systemAlertTag,
-            errorMessage: err instanceof Error ? err.message : String(err)
-          }
-        }));
-        handleFirestoreError(err, OperationType.UPDATE, firestorePath);
-      }
-    } else {
-      // Queue in localStorage when Firebase Auth session is not active yet
-      try {
-        const rawQueue = localStorage.getItem('pending_firestore_quick_flags');
-        const queueMap = rawQueue ? JSON.parse(rawQueue) : {};
-        queueMap[targetTx.id] = firestoreTransactionPayload;
-        localStorage.setItem('pending_firestore_quick_flags', JSON.stringify(queueMap));
-      } catch {
-        // ignore storage quota errors
-      }
-      setQuickFlagCommitMap(prev => ({
-        ...prev,
-        [targetTx.id]: {
-          txId: targetTx.id,
-          phase: 'QUEUED_PENDING_AUTH',
-          isAuthVerified: false,
-          authUid: null,
-          authEmail: null,
-          operatorName,
-          firestorePath,
-          committedAt: null,
-          justificationNote: trimmedJustification,
-          internalNote: trimmedInternalNote || undefined,
-          systemAlertTag
-        }
-      }));
-      addLog(
-        `QUICK_FLAG_AUTH_CHECK: Firebase auth token not active; queued Confirmed Fraud payload [${systemAlertTag}] for ${firestorePath} pending authentication.`
-      );
-    }
-  };
-
-  const handleAuthenticateAndSyncQuickFlag = async (txToSync?: Transaction | null) => {
-    const targetTx = txToSync || selectedTx;
-    if (!targetTx) return;
-
-    if (!auth.currentUser) {
-      try {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider, popupRedirectResolver);
-      } catch (err) {
-        const code = (err as { code?: string })?.code;
-        const msg =
-          code === 'auth/network-request-failed'
-            ? 'Network/iframe restriction blocked Google Auth popup; keeping local audit record.'
-            : err instanceof Error
-              ? err.message
-              : 'cancelled';
-        addLog(`AUTH_POPUP_NOTICE: Could not complete interactive Google sign-in (${msg}).`);
-      }
-    }
-    const savedJustification =
-      quickFlagCommitMap[targetTx.id]?.justificationNote ||
-      'Verified fraud indicators during forensic note inspection';
-    await handleQuickFlagConfirmedFraud(targetTx, savedJustification);
-  };
-
-  const handleInterdictFraudRing = async (ring: DetectedFraudRing) => {
-    const now = Date.now();
-    const ringReason = `GNN_FRAUD_RING_INTERDICTED_${ring.id}`;
-    const targetTxIdSet = new Set(ring.linkedTransactionIds);
-    const targetAcctSet = new Set(ring.linkedAccountIds);
-
-    setTransactions(prev =>
-      prev.map(t => {
-        if (targetTxIdSet.has(t.id) || (t.accountNumber && targetAcctSet.has(t.accountNumber))) {
-          return {
-            ...t,
-            status: TransactionStatus.BLOCKED,
-            annotation: 'Confirmed Fraud',
-            reasons: Array.from(new Set([...(t.reasons || []), ringReason]))
-          };
-        }
-        return t;
-      })
-    );
-
-    addLog(
-      `GNN_RING_INTERDICTION: Fraud Ring ${ring.id} (${ring.codename}) interdicted — ${ring.accountCount} accounts sharing device fingerprints [${ring.sharedDevices.join(', ')}], IP subnets [${ring.sharedIpSubnets.join(', ')}], and shipping hubs frozen.`
-    );
-    addSecurityLog(
-      'GNN_FRAUD_RING_INTERDICTION',
-      'CRITICAL',
-      `Analyst ${currentAnalyst?.name || 'Operator'} interdicted GNN Fraud Ring ${ring.id} (${ring.accountCount} accounts, $${ring.totalExposureUsd.toLocaleString()} exposure)`
-    );
-
-    const ringAlert: SecurityAlert = {
-      id: `ALERT-GNN-${now.toString(36).toUpperCase()}`,
-      type: TransactionStatus.BLOCKED,
-      message: `GNN FRAUD RING CONTAINED: ${ring.id} (${ring.codename}) — ${ring.accountCount} cross-bank accounts frozen`,
-      timestamp: new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-      read: false,
-      acknowledged: false,
-      severity: 'CRITICAL',
-      transaction: transactions[0] || {
-        id: ring.linkedTransactionIds[0] || 'TX-GNN-RING',
-        userId: ring.linkedAccountIds[0] || 'RING-USER',
-        activityType: 'transaction',
-        amount: ring.totalExposureUsd,
-        merchant: ring.codename,
-        merchantType: 'Syndicate Ring',
-        location: ring.sharedShippingAddresses[0] || 'Multi-Region',
-        type: 'GNN Ring Interdiction',
-        timestamp: now,
-        card: '****',
-        score: Math.round(ring.gnnConfidence),
-        reasons: [ringReason],
-        status: TransactionStatus.BLOCKED,
-        ipAddress: ring.sharedIpSubnets[0] || '198.51.100.0/24',
-        geoAccuracy: 1,
-        device: ring.sharedDevices[0] || 'Shared Fingerprint',
-        os: 'Multi-OS',
-        accountAgeDays: 14
-      },
-      riskScore: Math.round(ring.gnnConfidence),
-      reasons: [ringReason, ...ring.sharedDevices, ...ring.sharedIpSubnets]
-    };
-
-    setSecurityAlerts(prev => [ringAlert, ...prev]);
-  };
-
-  const handleAddTimelineEvent = useCallback((title: string, description: string, category: TimelineEventCategory) => {
-    if (!selectedTx) return;
-    const txId = selectedTx.id;
-    const newEv: ForensicTimelineEvent = {
-      id: `tl-manual-${Date.now()}`,
-      timestamp: Date.now(),
-      category,
-      title,
-      description,
-      severity: category === 'ALERT' ? 'HIGH' : 'INFO',
-      actor: currentAnalyst?.name || 'Forensic Analyst',
-      badge: category === 'ALERT' ? 'MANUAL ALERT' : category === 'STATUS' ? 'STATUS LOG' : 'TIMELINE NOTE',
-      metadata: [
-        { label: 'Logged By', value: currentAnalyst?.name || 'Analyst' },
-        { label: 'Record ID', value: txId }
-      ]
-    };
-
-    setTxTimelineEvents(prev => ({
-      ...prev,
-      [txId]: [...(prev[txId] || []), newEv]
-    }));
-
-    if (category === 'NOTE') {
-      const mergedNotes = selectedTx.annotationNotes
-        ? `${selectedTx.annotationNotes}\n[${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}] ${description}`
-        : description;
-      setTransactions(prev => prev.map(t => t.id === txId ? { ...t, annotationNotes: mergedNotes } : t));
-      setSelectedTx(prev => prev && prev.id === txId ? { ...prev, annotationNotes: mergedNotes } : prev);
-      if (auth.currentUser) {
-        setDoc(doc(db, 'transactions', txId), { annotationNotes: mergedNotes }, { merge: true }).catch(err =>
-          handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`)
-        );
-      }
-    }
-
-    addLog(`TIMELINE_EVENT: [${category}] logged on ${txId} by ${currentAnalyst?.name || 'Analyst'}.`);
-  }, [selectedTx, currentAnalyst, addLog]);
-
-  const handleSaveAllInvestigationNotes = useCallback((compiledNotes: string, targetCaseId?: string) => {
-    if (!selectedTx) return;
-    const txId = selectedTx.id;
-    const now = Date.now();
-    const analystName = currentAnalyst?.name || 'Forensic Analyst';
-
-    // 1. Update transaction annotationNotes in state & Firestore
-    setTransactions(prev => prev.map(t => t.id === txId ? { ...t, annotationNotes: compiledNotes } : t));
-    setSelectedTx(prev => prev && prev.id === txId ? { ...prev, annotationNotes: compiledNotes } : prev);
-    if (auth.currentUser) {
-      setDoc(doc(db, 'transactions', txId), { annotationNotes: compiledNotes }, { merge: true }).catch(err =>
-        handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`)
-      );
-    }
-
-    // 2. Sync to linked or newly created Case Dossier if targetCaseId is provided
-    if (targetCaseId) {
-      const stamp = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const formattedCaseNote = `[${stamp} - ${analystName} (SAVED ALL NOTES)]: ${compiledNotes}`;
-      const existingCase = cases.find(c => c.id === targetCaseId || c.transactionId === txId);
-
-      if (existingCase) {
-        const updatedNotes = existingCase.notes?.includes(formattedCaseNote)
-          ? existingCase.notes
-          : [...(existingCase.notes || []), formattedCaseNote];
-        const updatedCase: Case = {
-          ...existingCase,
-          notes: updatedNotes,
-          updatedAt: now
-        };
-        setCases(prev => prev.map(c => c.id === existingCase.id ? updatedCase : c));
-        if (auth.currentUser) {
-          setDoc(doc(db, 'cases', existingCase.id), updatedCase).catch(err =>
-            handleFirestoreError(err, OperationType.UPDATE, `cases/${existingCase.id}`)
-          );
-        }
-      } else {
-        const newCase: Case = {
-          id: targetCaseId,
-          transactionId: txId,
-          status: CaseStatus.OPEN,
-          assignedTo: currentAnalyst?.id || '1',
-          notes: [formattedCaseNote],
-          openedAt: now,
-          updatedAt: now,
-          evidence: [txId]
-        };
-        setCases(prev => [newCase, ...prev]);
-        if (auth.currentUser) {
-          setDoc(doc(db, 'cases', newCase.id), newCase).catch(err =>
-            handleFirestoreError(err, OperationType.CREATE, `cases/${newCase.id}`)
-          );
-        }
-      }
-    }
-
-    // 3. Log a timeline event confirming all investigation notes were saved
-    const savedEv: ForensicTimelineEvent = {
-      id: `tl-saved-notes-${now}`,
-      timestamp: now,
-      category: 'NOTE',
-      title: 'All Investigation Notes Saved & Committed',
-      description: compiledNotes,
-      severity: 'INFO',
-      actor: analystName,
-      badge: 'NOTES SAVED',
-      metadata: [
-        { label: 'Record ID', value: txId },
-        { label: 'Case Vault', value: targetCaseId || 'Record Only' },
-        { label: 'Saved By', value: analystName }
-      ]
-    };
-    setTxTimelineEvents(prev => ({
-      ...prev,
-      [txId]: [...(prev[txId] || []), savedEv]
-    }));
-
-    // 4. Persist to localStorage and update status
-    try {
-      localStorage.setItem(`saved_investigation_notes_${txId}`, compiledNotes);
-      if (currentAnalyst) {
-        localStorage.setItem(`analyst_notes_${currentAnalyst.id}`, compiledNotes);
-      }
-    } catch {
-      // Ignore storage quota errors
-    }
-    setNotesStatus('committed');
-    addLog(`NOTES_VAULT: All investigation notes saved for ${txId}${targetCaseId ? ` & synced to ${targetCaseId}` : ''}.`);
-    addSecurityLog('NOTES_SAVED', 'INFO', `Saved all investigation notes for ${txId}`);
-  }, [selectedTx, currentAnalyst, cases, addLog, addSecurityLog]);
-
-  const [signedAuditReceiptsMap, setSignedAuditReceiptsMap] = useState<Record<string, SignedForensicAuditLogReceipt>>({});
-
-  const handleExportSignedAuditLog = useCallback(
-    (txToExport?: Transaction | null) => {
-      const targetTx = txToExport || selectedTx;
-      if (!targetTx) return;
-
-      const authIdentity = auth.currentUser?.email || auth.currentUser?.uid || null;
-      const receipt = exportSignedForensicAuditLog({
-        transaction: targetTx,
-        analysis: selectedTx?.id === targetTx.id ? analysis : null,
-        cases,
-        securityAlerts,
-        securityLogs,
-        currentAnalyst,
-        customEvents: txTimelineEvents[targetTx.id] || [],
-        globalNotes: notes,
-        authIdentity
-      });
-
-      setSignedAuditReceiptsMap(prev => ({
-        ...prev,
-        [targetTx.id]: receipt
-      }));
-
-      const signedEvent: ForensicTimelineEvent = {
-        id: `tl-signed-audit-${Date.now()}`,
-        timestamp: Date.now(),
-        category: 'STATUS',
-        title: `Cryptographically Signed Forensic Audit Log Exported (${receipt.certificateId})`,
-        description: `Exported ${receipt.timelineEventCount} timeline events and ${receipt.noteSourceCount} investigation note sources for ${targetTx.id} as a CMEK-signed audit log (${receipt.filename}). SHA-256: ${receipt.payloadSha256.slice(0, 16)}... | HMAC-SHA256: ${receipt.hmacSignature.slice(0, 16)}...`,
-        severity: 'INFO',
-        actor: `${receipt.signerName} (${receipt.signerId})`,
-        badge: 'SIGNED AUDIT LOG',
-        metadata: [
-          { label: 'Certificate ID', value: receipt.certificateId },
-          { label: 'SHA-256 Digest', value: `${receipt.payloadSha256.slice(0, 24)}...` },
-          { label: 'HMAC Signature', value: `${receipt.hmacSignature.slice(0, 24)}...` },
-          { label: 'Scope', value: `${receipt.timelineEventCount} Events • ${receipt.noteSourceCount} Notes` }
-        ]
-      };
-
-      setTxTimelineEvents(prev => ({
-        ...prev,
-        [targetTx.id]: [...(prev[targetTx.id] || []), signedEvent]
-      }));
-
-      addLog(
-        `SIGNED_AUDIT_LOG_EXPORTED: Generated signed audit log ${receipt.filename} (${receipt.certificateId}) for ${targetTx.id} [${receipt.timelineEventCount} timeline events, ${receipt.noteSourceCount} note sources, HMAC=${receipt.hmacSignature.slice(0, 16)}...].`
-      );
-      addSecurityLog(
-        'SIGNED_AUDIT_LOG_EXPORT',
-        'INFO',
-        `Analyst ${receipt.signerName} exported cryptographically signed audit log ${receipt.certificateId} for ${targetTx.id} (SHA256=${receipt.payloadSha256.slice(0, 16)}...)`
-      );
-    },
-    [
-      selectedTx,
-      analysis,
-      cases,
-      securityAlerts,
-      securityLogs,
-      currentAnalyst,
-      txTimelineEvents,
-      notes,
-      addLog,
-      addSecurityLog
-    ]
-  );
 
   const handleTriggerAutomation = async () => {
     if (!selectedTx || !currentAnalyst) return;
@@ -3437,15 +3498,9 @@ const App: React.FC = () => {
     try {
       const res = await triggerN8nWorkflow(selectedTx, 'MANUAL_TRIGGER', currentAnalyst.name);
       setAutomationResult(res);
-      if (res.success) {
-        addLog(`AUTOMATION: ${res.message} for ${selectedTx.id}`);
-      } else {
-        addLog(`AUTOMATION ERROR: ${res.message} for ${selectedTx.id}`);
-      }
+      addLog(`AUTOMATION: Triggered n8n workflow for ${selectedTx.id}`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      setAutomationResult({ success: false, message: msg });
-      addLog(`AUTOMATION ERROR: ${msg}`);
+      setAutomationResult({ success: false, message: 'Failed to trigger automation' });
     } finally {
       setIsAutomating(false);
     }
@@ -3455,25 +3510,10 @@ const App: React.FC = () => {
     if (!selectedTx) return;
     setIsFetchingIntel(true);
     addLog(`Querying global intelligence for entity: ${selectedTx.merchant}`);
-    try {
-      const intel = await verifyMerchantReputation(selectedTx.merchant);
-      const filteredIntel = {
-        ...intel,
-        summary: sanitizeModelOutput(intel.summary)
-      };
-      setMerchantIntel(filteredIntel);
-      addLog(`Reputation analysis received.`);
-    } catch (err) {
-      if (err instanceof SecurityGuardrailError) {
-        addLog(`SECURITY_ALERT: ${err.message}`);
-        addSecurityLog('GUARDRAIL_TRIGGERED', 'CRITICAL', `Action: ${err.type} | Details: ${err.message}`);
-        setGuardrailTriggers(prev => prev + 1);
-      } else {
-        addLog(`ERR: Merchant intelligence stream failed.`);
-      }
-    } finally {
-      setIsFetchingIntel(false);
-    }
+    const intel = await verifyMerchantReputation(selectedTx.merchant);
+    setMerchantIntel(intel);
+    setIsFetchingIntel(false);
+    addLog(`Reputation analysis received.`);
   };
 
   const handleChat = async (e?: React.FormEvent) => {
@@ -3484,16 +3524,8 @@ const App: React.FC = () => {
     const sanitizedMsg = sanitizeModelInput(userMsg);
     
     if (sanitizedMsg !== userMsg) {
-      const newTriggers = guardrailTriggers + 1;
-      setGuardrailTriggers(newTriggers);
       addSecurityLog('MODEL_PROTECTION_TRIGGER', 'WARNING', `Sanitized prompt from ${currentAnalyst?.id}`);
-      
-      if (newTriggers >= 3) {
-        setModelHealth('Attacked');
-        addSecurityLog('MODEL_UNDER_ATTACK', 'CRITICAL', `Multiple prompt injection attempts from ${currentAnalyst?.id}`);
-      } else {
-        setModelHealth('Degraded');
-      }
+      setModelHealth('Degraded');
     }
 
     setChatMessage('');
@@ -3504,17 +3536,9 @@ const App: React.FC = () => {
 
     try {
       const response = await investigativeChat(selectedTx, chatHistory, sanitizedMsg);
-      const filteredResponse = sanitizeModelOutput(response);
-      setChatHistory(prev => [...prev, { role: 'model' as const, parts: [{ text: filteredResponse }] }]);
-    } catch (err) {
-      if (err instanceof SecurityGuardrailError) {
-        addLog(`SECURITY_ALERT: ${err.message}`);
-        addSecurityLog('GUARDRAIL_TRIGGERED', 'CRITICAL', `Action: ${err.type} | Details: ${err.message}`);
-        setGuardrailTriggers(prev => prev + 1);
-      } else {
-        addSecurityLog('MODEL_ERROR', 'WARNING', 'Chat response failure');
-        addLog(`ERR: Investigation stream interrupted.`);
-      }
+      setChatHistory([...newHistory, { role: 'model' as const, parts: [{ text: response }] }]);
+    } catch (error) {
+      addSecurityLog('MODEL_ERROR', 'WARNING', 'Chat response failure');
     } finally {
       setIsChatting(false);
     }
@@ -3534,47 +3558,24 @@ const App: React.FC = () => {
   const exportTransactionsToCSV = (txs: Transaction[], filename: string) => {
     if (txs.length === 0) return;
     
-    // Optimized CSV generation containing exactly the requested features
-    const headers = [
-      'Transaction ID', 
-      'Date', 
-      'Time', 
-      'Account Number', 
-      'Customer Name', 
-      'Bank', 
-      'Transaction Type', 
-      'Amount (USD)', 
-      'Channel', 
-      'IP Address', 
-      'Location', 
-      'Device', 
-      'Fraud Type', 
-      'Login Attempts', 
-      'Risk Score'
-    ];
+    // Optimized CSV generation: join rows with a single join call
+    const headers = ['ID', 'User ID', 'Activity', 'Amount ($)', 'Merchant/Entity', 'Location', 'IP Address', 'Geo Accuracy (km)', 'Device', 'OS', 'Score (%)', 'Status'];
     const csvRows = [headers.join(',')];
     
     for (const tx of txs) {
-      // Format Date and Time
-      const dateStr = tx.date || new Date(tx.timestamp).toISOString().split('T')[0];
-      const timeStr = tx.time || new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      
       const row = [
-        tx.id,
-        dateStr,
-        timeStr,
-        `"${(tx.accountNumber || '').replace(/"/g, '""')}"`,
-        `"${(tx.customerName || '').replace(/"/g, '""')}"`,
-        `"${(tx.bank || '').replace(/"/g, '""')}"`,
-        `"${(tx.transactionType || tx.type || '').replace(/"/g, '""')}"`,
-        tx.amount,
-        `"${(tx.channel || 'Web Portal').replace(/"/g, '""')}"`,
-        decryptTxField(tx, 'ipAddress'),
-        `"${decryptTxField(tx, 'location').replace(/"/g, '""')}"`,
-        `"${tx.device.replace(/"/g, '""')}"`,
-        `"${(tx.fraudType || '').replace(/"/g, '""')}"`,
-        tx.loginAttempts || 1,
-        tx.score
+        tx.id, 
+        tx.userId, 
+        tx.activityType, 
+        tx.amount, 
+        `"${tx.merchant.replace(/"/g, '""')}"`, 
+        `"${tx.location.replace(/"/g, '""')}"`, 
+        tx.ipAddress, 
+        tx.geoAccuracy, 
+        `"${tx.device}"`, 
+        tx.os, 
+        tx.score, 
+        tx.status
       ];
       csvRows.push(row.join(','));
     }
@@ -3607,305 +3608,6 @@ const App: React.FC = () => {
     }, 10);
   }, [selectedTxIds, transactions, addLog]);
 
-  const exportVelocityDataToCSV = useCallback(() => {
-    if (velocityFilteredTransactions.length === 0) return;
-    setIsExporting(true);
-    setTimeout(() => {
-      const modeStr = velocityViewMode === 'chart' 
-        ? 'time_series' 
-        : velocityViewMode === 'heatmap' 
-          ? 'heatmap_density' 
-          : velocityViewMode === 'map'
-            ? 'threat_map'
-            : velocityViewMode === 'trend7d'
-              ? '7day_trend'
-              : 'volume_histogram';
-      exportTransactionsToCSV(
-        velocityFilteredTransactions,
-        `activity_velocity_${modeStr}_${velocityRiskFilter.toLowerCase()}_${new Date().toISOString().split('T')[0]}.csv`
-      );
-      addLog(`Exported ${velocityFilteredTransactions.length} Activity Velocity raw data points (${velocityViewMode} view, ${velocityRiskFilter} filter) to CSV.`);
-      setIsExporting(false);
-    }, 10);
-  }, [velocityFilteredTransactions, velocityViewMode, velocityRiskFilter, addLog]);
-
-  const handleGenerateVelocityPdfReport = useCallback(async () => {
-    if (velocityFilteredTransactions.length === 0) return;
-    setIsGeneratingPdfReport(true);
-    addLog(`PDF_REPORT_INIT: Generating Gemini AI Forensic Velocity Report for ${velocityFilteredTransactions.length} filtered transactions...`);
-    
-    try {
-      const aiReport = await fetchVelocityForensicReport(
-        velocityFilteredTransactions,
-        velocityRiskFilter,
-        velocityViewMode,
-        {
-          score: velocityThresholdScore,
-          volume: velocityThresholdVolume,
-          enabled: isVelocityThresholdEnabled
-        },
-        currentAnalyst
-      );
-
-      generateVelocityPDF(
-        velocityFilteredTransactions,
-        velocityRiskFilter,
-        velocityViewMode,
-        {
-          score: velocityThresholdScore,
-          volume: velocityThresholdVolume,
-          enabled: isVelocityThresholdEnabled
-        },
-        aiReport,
-        currentAnalyst
-      );
-
-      addLog(`PDF_REPORT_SUCCESS: Exported Forensic Velocity Report PDF (${velocityFilteredTransactions.length} txs, ${velocityRiskFilter} filter).`);
-    } catch (err: any) {
-      console.error("Failed to generate PDF forensic report:", err);
-      addLog(`PDF_REPORT_ERROR: PDF generation failed: ${err.message || 'Unknown error'}`);
-    } finally {
-      setIsGeneratingPdfReport(false);
-    }
-  }, [velocityFilteredTransactions, velocityRiskFilter, velocityViewMode, velocityThresholdScore, velocityThresholdVolume, isVelocityThresholdEnabled, currentAnalyst, addLog]);
-
-  const handleCopyMetadata = useCallback(() => {
-    if (!selectedTx) return;
-    try {
-      const jsonString = JSON.stringify(selectedTx, null, 2);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(jsonString)
-          .then(() => {
-            setCopiedMetadata(true);
-            addLog(`METADATA_COPIED: Copied full JSON transaction metadata for ${selectedTx.id} to clipboard.`);
-            setTimeout(() => setCopiedMetadata(false), 2000);
-          })
-          .catch(() => {
-            // Fallback for iframe restrictions
-            const textArea = document.createElement('textarea');
-            textArea.value = jsonString;
-            textArea.style.position = 'fixed';
-            textArea.style.opacity = '0';
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textArea);
-            setCopiedMetadata(true);
-            addLog(`METADATA_COPIED: Copied full JSON transaction metadata for ${selectedTx.id} to clipboard.`);
-            setTimeout(() => setCopiedMetadata(false), 2000);
-          });
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = jsonString;
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        setCopiedMetadata(true);
-        addLog(`METADATA_COPIED: Copied full JSON transaction metadata for ${selectedTx.id} to clipboard.`);
-        setTimeout(() => setCopiedMetadata(false), 2000);
-      }
-    } catch (err: any) {
-      console.error('Failed to copy metadata:', err);
-      addLog(`METADATA_COPY_ERROR: Failed to copy transaction details to clipboard: ${err.message || 'Unknown error'}`);
-    }
-  }, [selectedTx, addLog]);
-
-  const handleEvidenceShareComplete = useCallback((shareData: any) => {
-    addLog(`EVIDENCE_SHARED: Successfully shared forensic evidence for transaction ${selectedTx?.id || ''} via ${shareData.mode} to ${shareData.destination} (Receipt: ${shareData.receiptId}, Scope: ${shareData.isFullDossier ? 'Full Dossier' : `${shareData.fieldCount} fields`}${shareData.autoClosed ? ', Auto-closed modal' : ''}).`);
-    addSecurityLog('EVIDENCE_DISPATCH', 'INFO', `Analyst ${currentAnalyst?.name || 'SYS'} dispatched forensic dossier for ${selectedTx?.id} to ${shareData.destination} [${shareData.classification}]${shareData.autoClosed ? ' (Auto-closed modal on dispatch)' : ''}.`);
-  }, [selectedTx, currentAnalyst, addLog, addSecurityLog]);
-
-  const handleGenerateEvidenceReport = useCallback(async () => {
-    if (!selectedTx) return;
-    setIsGeneratingEvidenceReport(true);
-    addLog(`EVIDENCE_REPORT: Compiling detailed forensic evidence dossier in PDF format for ${selectedTx.id}...`);
-    addSecurityLog('EVIDENCE_REPORT_INIT', 'INFO', `Analyst ${currentAnalyst?.name || 'SYS'} generated PDF evidence dossier for ${selectedTx.id}.`);
-
-    try {
-      let aiReport: VelocityReportResult;
-      if (analysis) {
-        aiReport = {
-          executiveSummary: analysis.forensicSummary || `AI forensic evaluation conducted on ${selectedTx.id} (${selectedTx.merchant}). Overall confidence: ${(analysis.confidence * 100).toFixed(0)}%.`,
-          threatAssessment: `Classification: ${analysis.classification.toUpperCase()} with threat score ${selectedTx.score}%. Recommended action: ${analysis.recommendedAction}. Behavioral marker: ${analysis.behavioralInsight || 'Baseline session velocity'}.`,
-          keyRiskPatterns: analysis.keyRiskFactors && analysis.keyRiskFactors.length > 0
-            ? analysis.keyRiskFactors.map(rf => `${rf.factor} [Severity: ${rf.severity}]`)
-            : [`Anomaly index ${selectedTx.score}% at merchant ${selectedTx.merchant}`],
-          forensicRecommendations: [
-            analysis.recommendedAction || 'Execute transaction containment protocol',
-            `Verify auth token and account ownership for cardholder ${selectedTx.userId}`,
-            `Audit historical transaction frequency at ${selectedTx.merchant}`
-          ],
-          complianceVerdict: selectedTx.score >= 80 ? "CRITICAL RISK - IMMEDIATE INTERDICTION" : selectedTx.score >= 50 ? "ELEVATED RISK - SECONDARY AUDIT REQUIRED" : "LOW RISK - STANDARD COMPLIANCE"
-        };
-      } else {
-        aiReport = await fetchVelocityForensicReport(
-          [selectedTx],
-          selectedTx.status || 'FLAGGED',
-          'EVIDENCE_DOSSIER',
-          { score: selectedTx.score, volume: 1, enabled: true },
-          currentAnalyst
-        );
-      }
-
-      generateVelocityPDF(
-        [selectedTx],
-        `EVIDENCE_DOSSIER_${selectedTx.id}`,
-        'EVIDENCE_DOSSIER',
-        { score: selectedTx.score, volume: 1, enabled: true },
-        aiReport,
-        currentAnalyst
-      );
-
-      addLog(`EVIDENCE_REPORT_SUCCESS: Exported PDF evidence dossier for transaction ${selectedTx.id}.`);
-    } catch (err: any) {
-      console.error("Failed to generate evidence dossier:", err);
-      addLog(`EVIDENCE_REPORT_ERROR: ${err.message || 'Unknown error'}`);
-    } finally {
-      setIsGeneratingEvidenceReport(false);
-    }
-  }, [selectedTx, analysis, currentAnalyst, addLog, addSecurityLog]);
-
-  const handleExportLedgerPdf = useCallback(async () => {
-    if (processedTransactions.length === 0) return;
-    setIsGeneratingLedgerPdf(true);
-    addLog(`LEDGER_PDF_INIT: Compiling full AI forensic report for ${processedTransactions.length} filtered transactions in Unified Activity Ledger...`);
-    addSecurityLog('LEDGER_PDF_EXPORT', 'INFO', `Analyst ${currentAnalyst?.name || 'SYS'} initiated full forensic report export for ${processedTransactions.length} ledger events.`);
-
-    try {
-      const aiReport = await fetchVelocityForensicReport(
-        processedTransactions,
-        filterClassification || (selectedTypes.length > 0 ? selectedTypes.join(',') : 'ALL_LEDGER'),
-        `LEDGER_${ledgerGroupBy.toUpperCase()}`,
-        { score: 70, volume: processedTransactions.length, enabled: true },
-        currentAnalyst
-      );
-
-      generateLedgerForensicPDF({
-        transactions: processedTransactions,
-        filterSummary: {
-          searchTerm,
-          selectedTypes,
-          hideClosed,
-          classification: filterClassification,
-          groupBy: ledgerGroupBy,
-          totalAvailable: transactions.length
-        },
-        aiReport,
-        analyst: currentAnalyst
-      });
-
-      addLog(`LEDGER_PDF_SUCCESS: Exported Full Forensic Report PDF (${processedTransactions.length} transactions, group: ${ledgerGroupBy}).`);
-    } catch (err: any) {
-      console.error("Failed to generate Unified Activity Ledger PDF report:", err);
-      addLog(`LEDGER_PDF_ERROR: Failed to export forensic report: ${err.message || 'Unknown error'}`);
-    } finally {
-      setIsGeneratingLedgerPdf(false);
-    }
-  }, [processedTransactions, filterClassification, selectedTypes, ledgerGroupBy, searchTerm, hideClosed, transactions.length, currentAnalyst, addLog, addSecurityLog]);
-
-  const handleDispatchN8nThresholdAlert = useCallback(async (isAuto = false) => {
-    if (!isVelocityThresholdEnabled) {
-      if (!isAuto) {
-        setN8nAlertStatusMsg('Threshold markers are disabled. Enable threshold markers to dispatch alerts.');
-        setTimeout(() => setN8nAlertStatusMsg(null), 4000);
-      }
-      return;
-    }
-
-    const scoreBreached = velocityFilteredTransactions.filter(tx => tx.score >= velocityThresholdScore);
-    const isVolumeSurge = velocityFilteredTransactions.length >= velocityThresholdVolume;
-
-    if (scoreBreached.length === 0 && !isVolumeSurge) {
-      if (!isAuto) {
-        setN8nAlertStatusMsg('No current transactions surpass configured threshold markers.');
-        setTimeout(() => setN8nAlertStatusMsg(null), 4000);
-      }
-      return;
-    }
-
-    const breachType = (scoreBreached.length > 0 && isVolumeSurge)
-      ? 'CRITICAL_SURGE'
-      : scoreBreached.length > 0
-        ? 'SCORE'
-        : 'VOLUME';
-
-    const breachedList = scoreBreached.length > 0 ? scoreBreached : velocityFilteredTransactions;
-
-    setIsDispatchingN8nAlert(true);
-    setN8nAlertStatusMsg(`Dispatching n8n ${velocityNotifyChannel.toUpperCase()} alert...`);
-
-    try {
-      const res = await triggerVelocityThresholdNotification({
-        breachedTransactions: breachedList,
-        thresholds: {
-          score: velocityThresholdScore,
-          volume: velocityThresholdVolume,
-          enabled: isVelocityThresholdEnabled
-        },
-        channel: velocityNotifyChannel,
-        analystName: currentAnalyst ? currentAnalyst.name : 'System Security Lead',
-        breachType,
-        customWebhookUrl: customN8nWebhookUrl || undefined
-      });
-
-      if (res.success) {
-        const msg = `${res.simulated ? 'SIMULATED' : 'DISPATCHED'}: n8n ${velocityNotifyChannel.toUpperCase()} alert sent (${breachType}: ${breachedList.length} txs).`;
-        setN8nAlertStatusMsg(msg);
-        addLog(`N8N_VELOCITY_ALERT: ${msg}`);
-        setLastN8nAutoAlertTime(Date.now());
-      } else {
-        setN8nAlertStatusMsg(`ERROR: ${res.message}`);
-        addLog(`N8N_VELOCITY_ALERT_ERROR: ${res.message}`);
-      }
-    } catch (err: any) {
-      setN8nAlertStatusMsg(`ERROR: ${err.message || 'Dispatch failed'}`);
-    } finally {
-      setIsDispatchingN8nAlert(false);
-      setTimeout(() => setN8nAlertStatusMsg(null), 6000);
-    }
-  }, [
-    isVelocityThresholdEnabled,
-    velocityFilteredTransactions,
-    velocityThresholdScore,
-    velocityThresholdVolume,
-    velocityNotifyChannel,
-    currentAnalyst,
-    customN8nWebhookUrl,
-    addLog
-  ]);
-
-  useEffect(() => {
-    if (!isVelocityThresholdEnabled || !autoNotifyOnThreshold) return;
-    if (velocityFilteredTransactions.length === 0) return;
-
-    const now = Date.now();
-    // 30 seconds cooldown for automated alert triggers
-    if (now - lastN8nAutoAlertTime < 30000) return;
-
-    const scoreBreached = velocityFilteredTransactions.filter(tx => tx.score >= velocityThresholdScore);
-    const isVolumeSurge = velocityFilteredTransactions.length >= velocityThresholdVolume;
-
-    if (scoreBreached.length > 0 || isVolumeSurge) {
-      handleDispatchN8nThresholdAlert(true);
-    }
-  }, [
-    isVelocityThresholdEnabled,
-    autoNotifyOnThreshold,
-    velocityFilteredTransactions,
-    velocityThresholdScore,
-    velocityThresholdVolume,
-    lastN8nAutoAlertTime,
-    handleDispatchN8nThresholdAlert
-  ]);
-
-  const handleInterdictIp = useCallback((ip: string) => {
-    addLog(`IPS_INTERDICT_ENFORCED: Implemented immediate perimeter firewall drop rule for origin IP ${ip}.`);
-    addSecurityLog('IPS_TARGETED_BLOCK', 'CRITICAL', `Interdicted origin IP address ${ip} across perimeter firewalls.`);
-  }, [addLog, addSecurityLog]);
-
   const toggleTxSelection = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setSelectedTxIds(prev => {
@@ -3927,579 +3629,29 @@ const App: React.FC = () => {
     }
   };
 
-  const latestAddSecurityLog = useRef(addSecurityLog);
-  useEffect(() => {
-    latestAddSecurityLog.current = addSecurityLog;
-  }, [addSecurityLog]);
-
-  const [lastEmailSent, setLastEmailSent] = useState(0);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user: FirebaseUser | null) => {
-      setIsAuthLoading(false);
-      if (user) {
-        const userEmail = user.email?.toLowerCase();
-        let operator = AUTHORIZED_OPERATORS.find(op => op.id.toLowerCase() === userEmail);
-        if (!operator && userEmail === 'camohg@gmail.com') {
-          operator = AUTHORIZED_OPERATORS[0]; // Default to Camohg 1 (Admin) for Google log-in
-        }
-
-        // 1. Immediately set the local profile from operator source-of-truth if available
-        let newAnalyst: Analyst;
-        if (operator) {
-          newAnalyst = {
-            id: user.uid,
-            name: operator.name,
-            role: operator.role,
-            roleLabel: operator.roleLabel || 'Security Analyst',
-            clearance: operator.clearance,
-            avatarColor: operator.avatarColor || 'from-purple-500 to-indigo-600',
-            location: operator.location || { city: 'Global Hub', coords: { lat: 0, lng: 0 } },
-            groupIds: operator.groupIds || []
-          };
-        } else {
-          newAnalyst = {
-            id: user.uid,
-            name: user.displayName || user.email?.split('@')[0] || 'Unknown Agent',
-            role: Role.ANALYST,
-            roleLabel: 'External Investigator',
-            clearance: 1,
-            avatarColor: 'from-slate-500 to-slate-700',
-            location: { city: 'Digital Nexus', coords: { lat: 0, lng: 0 } },
-            groupIds: []
-          };
-        }
-        setCurrentAnalyst(newAnalyst);
-        try {
-          localStorage.setItem('active_analyst_session', JSON.stringify(newAnalyst));
-        } catch (_err) {
-          /* ignore storage error */
-        }
-
-        // 2. Fetch or update profile in Firestore in the background
-        const analystRef = doc(db, 'analysts', user.uid);
-        try {
-          const snapshot = await getDoc(analystRef);
-          let currentProfile: Analyst | null = null;
-
-          if (snapshot.exists()) {
-            const data = snapshot.data() as Analyst;
-            if (operator && (data.role !== operator.role || data.clearance !== operator.clearance || data.name !== operator.name || data.id !== user.uid)) {
-              // Update stale profile in DB
-              const updatedProfile = {
-                ...data,
-                id: user.uid,
-                name: operator.name,
-                role: operator.role,
-                clearance: operator.clearance,
-                location: operator.location || data.location,
-                groupIds: operator.groupIds || data.groupIds
-              };
-              await setDoc(analystRef, updatedProfile);
-              currentProfile = updatedProfile;
-            } else {
-              currentProfile = { ...data, id: user.uid };
-            }
-          } else {
-            const newProfile: Analyst = operator ? {
-              id: user.uid,
-              name: operator.name,
-              role: operator.role,
-              clearance: operator.clearance,
-              location: operator.location,
-              groupIds: operator.groupIds,
-              avatarColor: operator.avatarColor || 'from-purple-500 to-indigo-600',
-            } as any : {
-              id: user.uid,
-              name: user.displayName || user.email?.split('@')[0] || 'Unknown Agent',
-              role: Role.ANALYST,
-              clearance: 1,
-              avatarColor: 'from-slate-500 to-slate-700',
-              location: { city: 'Digital Nexus', coords: { lat: 0, lng: 0 } },
-              groupIds: []
-            } as any;
-            
-            await setDoc(analystRef, newProfile);
-            currentProfile = newProfile;
-          }
-          if (currentProfile) {
-            setCurrentAnalyst(currentProfile);
-            try {
-              localStorage.setItem('active_analyst_session', JSON.stringify(currentProfile));
-            } catch (_err) {
-              /* ignore storage error */
-            }
-          }
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          const code = (err as { code?: string })?.code;
-          if (code === 'unavailable' || msg.includes('the client is offline') || msg.includes('offline')) {
-            console.warn(`Forensic Engine: Offline during analyst profile sync (${user.uid}); using local operator profile.`);
-          } else {
-            handleFirestoreError(err, OperationType.GET, `analysts/${user.uid}`);
-          }
-        }
-        latestAddSecurityLog.current('AUTH_SUCCESS', 'INFO', `Session established for ${user.email}`);
-      } else {
-        // If not signed in via Firebase, check if local analyst session is present
-        try {
-          const savedSession = localStorage.getItem('active_analyst_session');
-          if (savedSession) {
-            const parsed = JSON.parse(savedSession);
-            if (parsed && parsed.id) {
-              setCurrentAnalyst(parsed);
-              return;
-            }
-          }
-        } catch (_err) {
-          /* ignore storage error */
-        }
-        setCurrentAnalyst(null);
-      }
-    }, (authErr) => {
-      setIsAuthLoading(false);
-      console.warn('Firebase Auth state listener error (falling back to local session):', authErr);
-      try {
-        const savedSession = localStorage.getItem('active_analyst_session');
-        if (savedSession) {
-          const parsed = JSON.parse(savedSession);
-          if (parsed && parsed.id) {
-            setCurrentAnalyst(parsed);
-          }
-        }
-      } catch (_err) {
-        /* ignore storage error */
-      }
-    });
-
-    return unsubscribe;
-  }, []);
-
-  useEffect(() => {
-    if (isAuthLoading || !currentAnalyst) {
-      if (!currentAnalyst) setTransactions([]);
-      return;
-    }
-
-    if (!auth.currentUser) {
-      setTransactions(prev => {
-        if (prev.length > 0) return prev;
-        const validSet = Array.from({ length: 25 }, () => generateValidTransaction());
-        const mixedSet = Array.from({ length: 5 }, () => generateTransaction());
-        return [...validSet, ...mixedSet].map(tx => ({ ...tx, analystId: currentAnalyst.id }));
-      });
-      return;
-    }
-
-    const unsubTxs = onSnapshot(query(
-      collection(db, 'transactions'),
-      limit(100)
-    ), (snapshot) => {
-      const txs = snapshot.docs.map(d => d.data() as Transaction);
-      txs.sort((a, b) => b.timestamp - a.timestamp);
-      setTransactions(txs);
-      
-      // Seed data if empty
-      if (txs.length === 0 && currentAnalyst && auth.currentUser) {
-        addLog("SEC_OPS: Primary datastore empty. Synchronizing initial forensic set with robust valid transaction streams...");
-        const validSet = Array.from({ length: 25 }, () => generateValidTransaction());
-        const mixedSet = Array.from({ length: 5 }, () => generateTransaction());
-        const initialSet = [...validSet, ...mixedSet];
-        initialSet.forEach(tx => {
-          const txWithOwner = { ...tx, analystId: currentAnalyst.id };
-          setDoc(doc(db, 'transactions', tx.id), txWithOwner).catch(e => handleFirestoreError(e, OperationType.CREATE, 'transactions'));
-        });
-      } else if (!isFirstTxLoadRef.current) {
-        // Trigger alerts for newly added real-time high-risk transactions
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === 'added') {
-            const tx = change.doc.data() as Transaction;
-            const isHighRisk = tx.status === TransactionStatus.FLAGGED || tx.status === TransactionStatus.BLOCKED || tx.score >= 70;
-            if (isHighRisk) {
-              triggerToast(tx);
-            }
-          }
-        });
-      } else {
-        isFirstTxLoadRef.current = false;
-      }
-    }, (err) => handleFirestoreError(err, OperationType.LIST, 'transactions'));
-
-    return () => unsubTxs();
-  }, [isAuthLoading, currentAnalyst?.id, addLog, triggerToast]);
-
-  // Automatically select a default transaction when transactions load so the Forensic Inspector & Investigation Notes panels are immediately active
-  useEffect(() => {
-    if (!selectedTx && transactions.length > 0) {
-      const priorityTx =
-        transactions.find(tx => tx.status === TransactionStatus.FLAGGED || tx.status === TransactionStatus.BLOCKED || tx.score >= 70) ||
-        transactions[0];
-      setSelectedTx(priorityTx);
-    }
-  }, [transactions, selectedTx]);
-
-  useEffect(() => {
-    if (isAuthLoading || !currentAnalyst) {
-      if (!currentAnalyst) setCsvBatches([]);
-      return;
-    }
-
-    if (!auth.currentUser) {
-      return;
-    }
-
-    const unsubBatches = onSnapshot(query(
-      collection(db, 'csv_batches'),
-      where('analystId', '==', currentAnalyst.id)
-    ), (snapshot) => {
-      const batches = snapshot.docs.map(d => d.data() as CsvBatch);
-      batches.sort((a, b) => b.timestamp - a.timestamp);
-      setCsvBatches(batches);
-      
-      // Auto-purge any currently uploaded CSV streams/datasets from the platform
-      if (batches.length > 0) {
-        batches.forEach(batch => {
-          handleRemoveCSVBatch(batch.id, batch.filename, batch.recordCount)
-            .then(() => {
-              addLog(`AUTO_PURGE: Securely removed uploaded CSV "${batch.filename}" from the platform.`);
-            })
-            .catch(e => {
-              console.error("Auto-purge error:", e);
-            });
-        });
-      }
-    }, (err) => handleFirestoreError(err, OperationType.LIST, 'csv_batches'));
-
-    return () => unsubBatches();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthLoading, currentAnalyst?.id]);
-
-  useEffect(() => {
-    if (isAuthLoading || !currentAnalyst) {
-      if (!currentAnalyst) setCases([]);
-      return;
-    }
-
-    if (!auth.currentUser) {
-      setCases(prev => {
-        if (prev.length > 0) return prev;
-        return [
-          {
-            id: `CASE-SEED-${Date.now().toString().slice(-4)}`,
-            transactionId: 'TX-9021',
-            status: CaseStatus.OPEN,
-            assignedTo: currentAnalyst.id,
-            notes: ['Initial automated case generation for suspicious activity anomaly'],
-            openedAt: Date.now() - 3600000,
-            updatedAt: Date.now(),
-            evidence: ['TX-9021']
-          }
-        ];
-      });
-      return;
-    }
-
-    const unsubCases = onSnapshot(query(
-      collection(db, 'cases'),
-      limit(100)
-    ), (snapshot) => {
-      const c = snapshot.docs.map(d => d.data() as Case);
-      c.sort((a, b) => b.updatedAt - a.updatedAt);
-      setCases(c);
-      
-      // Seed cases if empty and txs exist in state
-      if (c.length === 0 && auth.currentUser) {
-        setTransactions(prevTxs => {
-          const userTxs = prevTxs.filter(tx => tx.analystId === currentAnalyst.id);
-          if (userTxs.length > 0) {
-            const seedCase: Case = {
-              id: `CASE-${Date.now()}`,
-              transactionId: userTxs[0].id,
-              status: CaseStatus.OPEN,
-              assignedTo: currentAnalyst.id,
-              notes: ['Initial automated case generation'],
-              openedAt: Date.now(),
-              updatedAt: Date.now(),
-              evidence: [userTxs[0].id]
-            };
-            setDoc(doc(db, 'cases', seedCase.id), seedCase).catch(e => handleFirestoreError(e, OperationType.CREATE, 'cases'));
-          }
-          return prevTxs;
-        });
-      }
-    }, (err) => handleFirestoreError(err, OperationType.LIST, 'cases'));
-
-    return () => unsubCases();
-  }, [isAuthLoading, currentAnalyst?.id]);
-
-  useEffect(() => {
-    if (isAuthLoading || !currentAnalyst) {
-      if (!currentAnalyst) setSecurityLogs([]);
-      return;
-    }
-
-    if (!auth.currentUser) {
-      return;
-    }
-
-    const unsubLogs = onSnapshot(query(
-      collection(db, 'security_logs'), 
-      where('analystId', '==', currentAnalyst.id),
-      limit(100)
-    ), (snapshot) => {
-      const logs = snapshot.docs.map(d => d.data() as SecurityLog);
-      logs.sort((a, b) => b.timestamp - a.timestamp);
-      setSecurityLogs(logs);
-    }, (err) => handleFirestoreError(err, OperationType.LIST, 'security_logs'));
-
-    return () => unsubLogs();
-  }, [isAuthLoading, currentAnalyst?.id]);
-
-  useEffect(() => {
-    if (isAuthLoading || !currentAnalyst) {
-      if (!currentAnalyst) setAmlCases([]);
-      return;
-    }
-
-    if (!auth.currentUser) {
-      setAmlCases(prev => {
-        if (prev.length > 0) return prev;
-        const seedAmlCases: AmlCase[] = [
-          {
-            id: 'AML-KYC-001',
-            userId: 'USER-9921',
-            userName: 'Hyperion Global Holdings',
-            riskLevel: 'Critical',
-            status: 'Under Investigation',
-            detectedAt: Date.now() - 86400000 * 2,
-            updatedAt: Date.now(),
-            indicators: ['Rapid Layering', 'Offshore Smurfing', 'Sanctioned Region Hop'],
-            totalVolume: 12500000,
-            transactionCount: 45,
-            assignedAnalyst: currentAnalyst.id,
-            notes: ['Initial AI flagging based on velocity spike.'],
-            pepStatus: true,
-            sanctionMatch: true,
-            flowRoutes: [
-              { id: '1', source: 'Internal-Ops', target: 'Cayman-Offshore', amount: 450000, timestamp: Date.now(), type: 'Wire', riskScore: 88 },
-              { id: '2', source: 'Cayman-Offshore', target: 'Shell-Corp-A', amount: 400000, timestamp: Date.now(), type: 'ACH', riskScore: 92 }
-            ]
-          },
-          {
-            id: 'AML-KYC-002',
-            userId: 'USER-1102',
-            userName: 'Elena Petrova',
-            riskLevel: 'High',
-            status: 'Pending',
-            detectedAt: Date.now() - 86400000 * 5,
-            updatedAt: Date.now(),
-            indicators: ['Unusual Round Dollar Amts', 'Structuring'],
-            totalVolume: 850000,
-            transactionCount: 12,
-            assignedAnalyst: currentAnalyst.id,
-            notes: ['Repeated sub-$10k cash deposits across 12 branches.'],
-            pepStatus: false,
-            sanctionMatch: false
-          }
-        ];
-        setAmlStats({
-          activeInvestigations: seedAmlCases.filter(c => c.status === 'Under Investigation').length,
-          sarFiledCount: seedAmlCases.filter(c => c.status === 'SAR Filed').length,
-          totalLaunderingRisk: (seedAmlCases.filter(c => c.riskLevel === 'Critical' || c.riskLevel === 'High').length / seedAmlCases.length),
-          flaggedVolume: seedAmlCases.reduce((acc, c) => acc + c.totalVolume, 0)
-        });
-        return seedAmlCases;
-      });
-      return;
-    }
-
-    const unsubAml = onSnapshot(query(
-      collection(db, 'aml_cases'),
-      where('assignedAnalyst', '==', currentAnalyst.id),
-      limit(20)
-    ), (snapshot) => {
-      const cases = snapshot.docs.map(d => d.data() as AmlCase);
-      cases.sort((a, b) => b.updatedAt - a.updatedAt);
-      setAmlCases(cases);
-
-      // Update AML Stats based on fetched cases
-      setAmlStats({
-        activeInvestigations: cases.filter(c => c.status === 'Under Investigation').length,
-        sarFiledCount: cases.filter(c => c.status === 'SAR Filed').length,
-        totalLaunderingRisk: cases.length > 0 ? (cases.filter(c => c.riskLevel === 'Critical' || c.riskLevel === 'High').length / cases.length) : 0,
-        flaggedVolume: cases.reduce((acc, c) => acc + c.totalVolume, 0)
-      });
-      
-      // Seed AML cases if empty
-      if (cases.length === 0 && currentAnalyst && auth.currentUser) {
-        addLog("AML_SYNC: Compliance vault empty. Initializing regulatory seed targets...");
-        const seedAmlCases: AmlCase[] = [
-          {
-            id: `AML-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-            userId: 'USER-9921',
-            userName: 'Hyperion Global Holdings',
-            riskLevel: 'Critical',
-            status: 'Under Investigation',
-            detectedAt: Date.now() - 86400000 * 2,
-            updatedAt: Date.now(),
-            indicators: ['Rapid Layering', 'Offshore Smurfing', 'Sanctioned Region Hop'],
-            totalVolume: 12500000,
-            transactionCount: 45,
-            assignedAnalyst: currentAnalyst.id,
-            notes: ['Initial AI flagging based on velocity spike.'],
-            pepStatus: true,
-            sanctionMatch: true,
-            flowRoutes: [
-              { id: '1', source: 'Internal-Ops', target: 'Cayman-Offshore', amount: 450000, timestamp: Date.now(), type: 'Wire', riskScore: 88 },
-              { id: '2', source: 'Cayman-Offshore', target: 'Shell-Corp-A', amount: 400000, timestamp: Date.now(), type: 'ACH', riskScore: 92 }
-            ]
-          },
-          {
-            id: `AML-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
-            userId: 'USER-1102',
-            userName: 'Elena Petrova',
-            riskLevel: 'High',
-            status: 'Pending',
-            detectedAt: Date.now() - 86400000 * 5,
-            updatedAt: Date.now(),
-            indicators: ['Unusual Round Dollar Amts', 'Structuring'],
-            totalVolume: 850000,
-            transactionCount: 12,
-            assignedAnalyst: currentAnalyst.id,
-            notes: ['Repeated sub-$10k cash deposits across 12 branches.'],
-            pepStatus: false,
-            sanctionMatch: false
-          }
-        ];
-
-        seedAmlCases.forEach(ac => {
-          setDoc(doc(db, 'aml_cases', ac.id), ac).catch(e => handleFirestoreError(e, OperationType.CREATE, 'aml_cases'));
-        });
-      }
-    }, (err) => handleFirestoreError(err, OperationType.LIST, 'aml_cases'));
-
-    return () => unsubAml();
-  }, [isAuthLoading, currentAnalyst?.id, addLog]);
-
-  const handleGoogleLogin = async () => {
-    setIsLoggingIn(true);
-    setLoginError(null);
-    try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider, popupRedirectResolver);
-      addLog(`AUTH_SUCCESS: Session authorized via Google for ${result.user.email}`);
-    } catch (err: any) {
-      console.warn('Google Auth popup unavailable or network-restricted, applying direct Super Admin login:', err?.code || err);
-      const op = AUTHORIZED_OPERATORS[0];
-      const profile: Analyst = {
-        id: op.id,
-        name: op.name,
-        role: op.role,
-        roleLabel: op.roleLabel || 'Lead Security Architect',
-        clearance: op.clearance,
-        avatarColor: op.avatarColor || 'from-purple-500 to-indigo-600',
-        location: op.location || { city: 'Global Hub', coords: { lat: 0, lng: 0 } },
-        groupIds: op.groupIds || []
-      };
-      setCurrentAnalyst(profile);
-      try {
-        localStorage.setItem('active_analyst_session', JSON.stringify(profile));
-      } catch (_err) {
-        /* ignore storage error */
-      }
-      addLog(`AUTH_SUCCESS: Direct session authorized for ${op.name}`);
-      addSecurityLog('AUTH_SUCCESS', 'INFO', `Session established for ${op.name}`);
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
   const handleManualLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
     setLoginError(null);
-    
-    try {
-      const emailLower = loginName.trim().toLowerCase();
-      const existingOp = AUTHORIZED_OPERATORS.find(op => op.id.toLowerCase() === emailLower);
-      const profile: Analyst = existingOp ? {
-        id: existingOp.id,
-        name: existingOp.name,
-        role: existingOp.role,
-        roleLabel: existingOp.roleLabel || 'Security Analyst',
-        clearance: existingOp.clearance,
-        avatarColor: existingOp.avatarColor || 'from-emerald-500 to-teal-600',
-        location: existingOp.location || { city: 'Global Hub', coords: { lat: 0, lng: 0 } },
-        groupIds: existingOp.groupIds || []
-      } : {
-        id: emailLower || `agent-${Date.now()}`,
-        name: loginName.split('@')[0] || 'Operator',
-        role: emailLower.includes('admin') || emailLower === 'camohg@gmail.com' ? Role.ADMIN : Role.ANALYST,
-        roleLabel: emailLower.includes('admin') || emailLower === 'camohg@gmail.com' ? 'Lead Administrator' : 'Senior Analyst',
-        clearance: emailLower.includes('admin') || emailLower === 'camohg@gmail.com' ? 3 : 2,
-        avatarColor: 'from-emerald-500 to-teal-600',
-        location: { city: 'Global Nexus', coords: { lat: 0, lng: 0 } },
-        groupIds: ['GRP-ALPHA']
-      };
-      setCurrentAnalyst(profile);
-      try {
-        localStorage.setItem('active_analyst_session', JSON.stringify(profile));
-      } catch (_err) {
-        /* ignore storage error */
-      }
-      addLog(`AUTH_SUCCESS: Session authorized for ${profile.name}`);
-      addSecurityLog('AUTH_SUCCESS', 'INFO', `Session established for ${profile.name} (${profile.id})`);
+    await new Promise(r => setTimeout(r, 800));
+    const foundUser = AUTHORIZED_OPERATORS.find(u => u.id === loginName && u.password === loginPassword);
+    if (foundUser) {
+      setCurrentAnalyst({
+        id: foundUser.id, name: foundUser.name, role: foundUser.role, clearance: foundUser.clearance,
+        location: { city: 'Neo-Tokyo', coords: { lat: 35.6762, lng: 139.6503 } },
+        groupIds: foundUser.groupIds
+      });
       setLoginName('');
       setLoginPassword('');
-      setShowManualLogin(false);
-    } catch (err: any) {
-      const msg = err.message || 'Authentication sequence failed.';
-      setLoginError(msg);
-      addSecurityLog('AUTH_FAILURE', 'CRITICAL', `Failed auth attempt for: ${loginName}`);
-    } finally {
-      setIsLoggingIn(false);
+    } else {
+      setLoginError('Authentication invalid. Session rejection triggered.');
     }
-  };
-
-  const handleLogout = async () => {
-    try {
-      localStorage.removeItem('active_analyst_session');
-      await signOut(auth).catch(() => {
-        /* ignore signout error */
-      });
-      setCurrentAnalyst(null);
-      setCurrentView('FORENSICS');
-      setSelectedTx(null);
-      setShowLogoutConfirm(false);
-      addSecurityLog('AUTH_REVOKED', 'INFO', `Session terminated by analyst.`);
-      addLog('SESSION: Analyst session terminated successfully.');
-    } catch (err: any) {
-      addLog(`ERR: Session termination failed: ${err.message}`);
-    }
-  };
-
-  const selectOperator = (op: typeof AUTHORIZED_OPERATORS[0]) => {
-    setIsLoggingIn(true);
-    setLoginError(null);
-    const profile: Analyst = {
-      id: op.id,
-      name: op.name,
-      role: op.role,
-      roleLabel: op.roleLabel || 'Security Analyst',
-      clearance: op.clearance,
-      avatarColor: op.avatarColor || 'from-purple-500 to-indigo-600',
-      location: op.location || { city: 'Global Hub', coords: { lat: 0, lng: 0 } },
-      groupIds: op.groupIds || []
-    };
-    setCurrentAnalyst(profile);
-    try {
-      localStorage.setItem('active_analyst_session', JSON.stringify(profile));
-    } catch (_err) {
-      /* ignore storage error */
-    }
-    addLog(`AUTH_SUCCESS: Session authorized directly for ${op.name} (${op.role})`);
-    addSecurityLog('AUTH_SUCCESS', 'INFO', `Direct clearance level ${op.clearance} established for ${op.name}`);
     setIsLoggingIn(false);
+  };
+
+  const selectOperator = async (op: typeof AUTHORIZED_OPERATORS[0]) => {
+    setLoginName(op.id);
+    setShowManualLogin(true);
   };
 
   const SortIndicator = ({ active, direction }: { active: boolean, direction: 'asc' | 'desc' }) => {
@@ -4507,282 +3659,9 @@ const App: React.FC = () => {
     return direction === 'asc' ? <ChevronUp className="w-2.5 h-2.5 text-emerald-500" /> : <ChevronDown className="w-2.5 h-2.5 text-emerald-500" />;
   };
 
-  const renderTransactionRow = (tx: Transaction, isChildOfGroup = false) => {
-    const isSelected = selectedTx?.id === tx.id;
-    const severity = getScoreSeverity(tx.score);
-    const isNewAlert = newAlertIds.has(tx.id);
-    const isCritical = tx.status === TransactionStatus.BLOCKED || severity === 'Critical';
-    const isHigh = severity === 'High';
-    const isMedium = severity === 'Medium';
-
-    let rowHighlightClass = 'border-transparent';
-    if (isSelected) {
-      rowHighlightClass = 'border-emerald-500 bg-emerald-500/[0.08] shadow-md ring-1 ring-emerald-500/20';
-    } else if (isNewAlert) {
-      rowHighlightClass = 'border-rose-500 bg-rose-500/[0.08] animate-pulse duration-1000';
-    } else if (isCritical) {
-      rowHighlightClass = 'border-rose-600 bg-rose-600/[0.04]';
-    } else if (isHigh) {
-      rowHighlightClass = 'border-rose-500/40 bg-rose-500/[0.02]';
-    } else if (isMedium) {
-      rowHighlightClass = 'border-amber-400/20 bg-amber-400/[0.01]';
-    }
-
-    return (
-      <tr 
-        key={tx.id} 
-        className={`group hover:bg-white/[0.03] transition-all cursor-pointer border-l-4 ${rowHighlightClass} ${selectedTxIds.has(tx.id) ? 'bg-emerald-500/[0.04]' : isChildOfGroup ? 'bg-black/25' : ''}`} 
-        onClick={() => handleAnalyze(tx)}
-      >
-        <td className={`px-6 py-4 ${isChildOfGroup ? 'pl-8' : ''}`} onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center gap-2">
-            {isChildOfGroup && (
-              <span className="w-2.5 h-px bg-white/20 inline-block shrink-0" />
-            )}
-            <button 
-              onClick={(e) => toggleTxSelection(tx.id, e)}
-              className={`w-4 h-4 rounded border transition-all flex items-center justify-center shrink-0 ${selectedTxIds.has(tx.id) ? 'bg-emerald-500 border-emerald-500 text-black' : 'bg-white/5 border-white/10 hover:border-white/30'}`}
-            >
-              {selectedTxIds.has(tx.id) && <Check className="w-3 h-3" />}
-            </button>
-          </div>
-        </td>
-        <td className="px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className={`p-2.5 rounded-xl ${getSeverityStyle(getStatusSeverity(tx.status)).bg} border border-white/5 group-hover:scale-110 transition-transform`}>{React.createElement(getTypeIcon(tx), { className: `w-4 h-4 ${getSeverityStyle(getStatusSeverity(tx.status)).color}` })}</div>
-            <div>
-              <div className="text-sm font-bold text-white flex items-center gap-2">
-                {tx.merchant}
-                {isSelected && (
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[8px] font-black uppercase tracking-wider animate-pulse flex items-center gap-1">
-                    <BrainCircuit className="w-2.5 h-2.5" /> Inspecting
-                  </span>
-                )}
-                {tx.status === TransactionStatus.BLOCKED && <ShieldAlert className="w-3 h-3 text-rose-600 animate-bounce" />}
-                {severity === 'Critical' && tx.status !== TransactionStatus.BLOCKED && <AlertTriangle className="w-3 h-3 text-rose-500" />}
-                {isHigh && <div className="w-1.5 h-1.5 rounded-full bg-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.4)]" />}
-                {tx.isSkimmingRisk && <div className="px-1.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-[8px] font-black text-purple-400 uppercase tracking-tighter">Skimming Risk</div>}
-                {tx.isPinCompromised && <div className="px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20 text-[8px] font-black text-orange-400 uppercase tracking-tighter">PIN Compromise</div>}
-                {tx.isAfterHours && <div className="px-1.5 py-0.5 rounded bg-slate-500/10 border border-slate-500/20 text-[8px] font-black text-slate-400 uppercase tracking-tighter">After-Hours</div>}
-                {tx.isNetworkAlerted && <div className="px-1.5 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 text-[8px] font-black text-rose-400 uppercase tracking-tighter animate-pulse">Network Alerted</div>}
-              </div>
-              <div className="text-[10px] text-slate-500 uppercase tracking-tighter flex items-center gap-1.5 flex-wrap">
-                <span>{tx.userId}</span> <span className="opacity-30">•</span> <span>{tx.activityType}</span> <span className="opacity-30">•</span> <span className="font-mono text-slate-400">{tx.id}</span> <span className="opacity-30">•</span> <span className="text-emerald-400 font-mono font-bold">IP: {decryptTxField(tx, 'ipAddress')}</span> <span className="opacity-30">•</span> <span className="text-blue-400 font-bold">{decryptTxField(tx, 'location')}</span> <span className="opacity-30">•</span> <span className={tx.accountAgeDays < 30 ? 'text-rose-400' : tx.accountAgeDays < 90 ? 'text-amber-400' : ''}>{tx.accountAgeDays}d Age</span>
-              </div>
-            </div>
-          </div>
-        </td>
-        <td className="px-6 py-4">
-          {tx.activityType === 'transaction' ? (
-            <>
-              <div className="text-sm font-bold text-white">${tx.amount.toLocaleString()}</div>
-              <div className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5 flex-wrap">
-                <span>{decryptTxField(tx, 'card')}</span>
-                <span className="text-emerald-400 font-bold">IP: {decryptTxField(tx, 'ipAddress')}</span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-sm font-bold text-blue-400">AUTH</div>
-              <div className="text-[10px] text-slate-500 font-mono opacity-50 flex items-center gap-1.5">
-                {decryptTxField(tx, 'ipAddress')}
-                <span className="text-[8px] text-emerald-500/60 font-black">±{tx.geoAccuracy}km</span>
-              </div>
-            </>
-          )}
-        </td>
-        <td className="px-6 py-4 min-w-[140px]">
-           <div className="flex flex-col gap-1.5">
-              <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden relative border border-white/5">
-                <div className={`h-full absolute left-0 top-0 transition-all duration-700 ${getSeverityStyle(getScoreSeverity(tx.score)).bar} ${getSeverityStyle(getScoreSeverity(tx.score)).shadow}`} style={{ width: `${tx.score}%` }} />
-              </div>
-              <div className={`text-[9px] font-black uppercase flex justify-between ${getSeverityStyle(getScoreSeverity(tx.score)).color}`}>
-                <span>Threat Index</span>
-                <span>{tx.score}%</span>
-              </div>
-           </div>
-        </td>
-        <td className="px-6 py-4">
-           <div className="text-xs font-bold text-slate-200 font-mono">{tx.time || new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>
-           <div className="text-[9px] uppercase font-bold text-amber-400/90 tracking-wider font-mono">{tx.date || new Date(tx.timestamp).toLocaleDateString()}</div>
-        </td>
-        <td className="px-6 py-4 text-right">
-          <div className="flex items-center justify-end gap-2">
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                exportTransactionsToCSV([tx], `define_aplus_tx_${tx.id}.csv`);
-                addLog(`Exported transaction ${tx.id} to CSV.`);
-              }}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/20 transition-all active:scale-90 text-[9px] font-black uppercase tracking-widest"
-              title="Export to CSV"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export
-            </button>
-            <button className="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 hover:text-black transition-all active:scale-90"><BrainCircuit className="w-4 h-4" /></button>
-          </div>
-        </td>
-      </tr>
-    );
-  };
-
-  const renderGroupHeaderRow = (group: TransactionGroup) => {
-    const isCollapsed = !!collapsedGroupKeys[group.key];
-    const allGroupSelected = group.transactions.length > 0 && group.transactions.every(t => selectedTxIds.has(t.id));
-    const someGroupSelected = !allGroupSelected && group.transactions.some(t => selectedTxIds.has(t.id));
-    const severityStyle = getSeverityStyle(getScoreSeverity(group.maxScore));
-
-    const GroupIcon = 
-      group.field === 'merchant' ? Store :
-      group.field === 'accountNumber' ? CreditCard :
-      group.field === 'activityType' ? Activity :
-      group.field === 'status' ? ShieldAlert :
-      Layers;
-
-    return (
-      <tr 
-        key={`group-hdr-${group.key}`}
-        onClick={() => toggleGroupCollapse(group.key)}
-        className="bg-[#10141f]/95 hover:bg-[#161c2d] border-y border-white/10 transition-colors cursor-pointer select-none"
-      >
-        <td className="px-6 py-3.5" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={(e) => toggleGroupSelection(group, e)}
-              className={`w-4 h-4 rounded border transition-all flex items-center justify-center ${
-                allGroupSelected 
-                  ? 'bg-emerald-500 border-emerald-500 text-black' 
-                  : someGroupSelected 
-                  ? 'bg-emerald-500/30 border-emerald-500/50 text-emerald-300' 
-                  : 'bg-white/5 border-white/10 hover:border-white/30'
-              }`}
-              title={allGroupSelected ? "Deselect group" : "Select all transactions in group"}
-            >
-              {allGroupSelected && <Check className="w-3 h-3 stroke-[3]" />}
-              {someGroupSelected && <span className="w-2 h-0.5 bg-emerald-400 rounded-full" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleGroupCollapse(group.key)}
-              className="p-1 hover:bg-white/10 rounded text-emerald-400 transition-transform"
-              title={isCollapsed ? "Expand group" : "Collapse group"}
-            >
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-90'}`} />
-            </button>
-          </div>
-        </td>
-        <td className="px-6 py-3.5" colSpan={2}>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-white/5 border border-white/10 text-emerald-400 shrink-0">
-              <GroupIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-xs font-black text-white tracking-wide font-mono">
-                  {group.label}
-                </span>
-                {group.transactions.length > 1 ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-mono font-bold flex items-center gap-1">
-                    <RefreshCcw className="w-2.5 h-2.5" /> {group.transactions.length} Recurring Activities
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-400 text-[9px] font-mono font-bold">
-                    1 Activity
-                  </span>
-                )}
-                {group.blockedCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[8px] font-black uppercase tracking-wider border border-rose-500/30">
-                    {group.blockedCount} Blocked
-                  </span>
-                )}
-                {group.flaggedCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[8px] font-black uppercase tracking-wider border border-amber-500/30">
-                    {group.flaggedCount} Flagged
-                  </span>
-                )}
-                {group.skimmingCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 text-[8px] font-black uppercase tracking-wider border border-purple-500/30">
-                    {group.skimmingCount} Skimming Risk
-                  </span>
-                )}
-                {group.pinCompromisedCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 text-[8px] font-black uppercase tracking-wider border border-orange-500/30">
-                    {group.pinCompromisedCount} PIN Alert
-                  </span>
-                )}
-              </div>
-              <div className="text-[9px] text-slate-500 font-mono uppercase tracking-wider mt-0.5">
-                Group Type: <span className="text-slate-400 font-bold">{group.field === 'accountNumber' ? 'Account Number' : group.field}</span> • Cumulative Vol: <span className="text-emerald-400 font-bold">${group.totalVolume.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-        </td>
-        <td className="px-6 py-3.5">
-          <div className="flex flex-col gap-1 max-w-[120px]">
-            <div className="flex items-center justify-between text-[9px] font-mono font-bold">
-              <span className="text-slate-400 uppercase">Max Risk</span>
-              <span className={severityStyle.color}>{group.maxScore}%</span>
-            </div>
-            <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-              <div className={`h-full ${severityStyle.bar}`} style={{ width: `${group.maxScore}%` }} />
-            </div>
-          </div>
-        </td>
-        <td className="px-6 py-3.5">
-          <div className="text-[9px] font-mono text-slate-400 uppercase">
-            Avg Risk: <span className="text-slate-200 font-bold">{group.avgScore}%</span>
-          </div>
-        </td>
-        <td className="px-6 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                exportTransactionsToCSV(group.transactions, `define_aplus_group_${group.field}_${group.key.replace(/[^a-zA-Z0-9]/g, '_')}.csv`);
-                addLog(`Exported ${group.transactions.length} transactions from group "${group.label}" to CSV.`);
-              }}
-              className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-[9px] font-mono font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
-              title="Export this group's transactions"
-            >
-              <Download className="w-3 h-3 text-emerald-400" />
-              <span>Group CSV</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleGroupCollapse(group.key)}
-              className="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[9px] font-mono font-black uppercase tracking-wider transition-all flex items-center gap-1"
-            >
-              <span>{isCollapsed ? 'Expand' : 'Collapse'}</span>
-              <ChevronRight className={`w-3 h-3 transition-transform ${isCollapsed ? '' : 'rotate-90'}`} />
-            </button>
-          </div>
-        </td>
-      </tr>
-    );
-  };
-
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen bg-[#020203] flex items-center justify-center p-6 font-sans overflow-hidden">
-        <div className="flex flex-col items-center gap-6">
-          <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center animate-pulse">
-            <Shield className="text-emerald-500 w-8 h-8" />
-          </div>
-          <div className="text-[10px] uppercase font-black text-slate-500 tracking-[0.4em] animate-pulse">Initializing Neural Link...</div>
-        </div>
-      </div>
-    );
-  }
-
   if (!currentAnalyst) {
     return (
-      <div className={`min-h-screen ${theme === 'light' ? 'light theme-light bg-[#f1f5f9]' : 'dark theme-dark bg-[#020203]'} flex items-center justify-center p-6 font-sans overflow-hidden relative transition-colors duration-300`}>
-        {/* Theme Toggle Button */}
-        <div className="absolute top-6 right-6 z-20">
-          <ThemeToggle showLabel />
-        </div>
+      <div className="min-h-screen bg-[#020203] flex items-center justify-center p-6 font-sans overflow-hidden relative">
         {/* Abstract background elements */}
         <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none">
           <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-emerald-500/10 blur-[120px] rounded-full"></div>
@@ -4800,35 +3679,7 @@ const App: React.FC = () => {
           
           {!showManualLogin ? (
             <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest">Select Operator Profile</h2>
-                <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">Instant Access</span>
-              </div>
-
-              {/* Instant 1-Click Access Button */}
-              <button 
-                onClick={() => selectOperator(AUTHORIZED_OPERATORS[0])}
-                className="w-full p-4 mb-2 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 text-black hover:opacity-95 transition-all flex items-center justify-center gap-2 group relative overflow-hidden font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-500/25 active:scale-95"
-              >
-                <Zap className="w-4 h-4 fill-black text-black animate-bounce" />
-                <span>Instant Login // Super Admin (Camohg 1)</span>
-              </button>
-              
-              <button 
-                onClick={handleGoogleLogin}
-                className="w-full p-4 rounded-2xl bg-white text-black hover:bg-emerald-500 transition-all flex items-center justify-center gap-3 group relative overflow-hidden"
-              >
-                <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/0 to-emerald-500/20 group-hover:to-white/20 transition-all" />
-                <div className="w-7 h-7 rounded-full bg-black/5 flex items-center justify-center font-black text-xs group-hover:scale-110 transition-transform">G</div>
-                <span className="font-black text-xs uppercase tracking-widest">Sign in with Google</span>
-              </button>
-
-              <div className="relative py-2 flex items-center">
-                <div className="flex-grow border-t border-white/5"></div>
-                <span className="flex-shrink mx-4 text-[9px] font-black text-slate-600 uppercase tracking-widest">or choose clearance profile</span>
-                <div className="flex-grow border-t border-white/5"></div>
-              </div>
-
+              <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest text-center mb-6">Select Authorized Profile</h2>
               {AUTHORIZED_OPERATORS.map((op) => (
                 <button 
                   key={op.id}
@@ -4847,19 +3698,28 @@ const App: React.FC = () => {
                   <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" />
                 </button>
               ))}
-              <div className="pt-6 flex flex-col items-center gap-4">
-                <button 
-                  onClick={() => { setShowManualLogin(true); setIsSignUp(false); }}
-                  className="text-[9px] font-black uppercase text-slate-600 hover:text-emerald-500 flex items-center gap-2 transition-colors"
+              <div className="pt-4 space-y-3">
+                <button
+                  type="button"
+                  disabled={isLoggingIn}
+                  onClick={handleGoogleSignIn}
+                  className="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-black font-black uppercase text-[10px] tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
                 >
-                  <Lock className="w-3.5 h-3.5" /> Existing Operator Login
+                  <ShieldCheck className="w-4 h-4" /> Sign in with Google (Cloud Sync)
                 </button>
-                <button 
-                  onClick={() => { setShowManualLogin(true); setIsSignUp(true); }}
-                  className="text-[9px] font-black uppercase text-slate-600 hover:text-emerald-500 flex items-center gap-2 transition-colors"
-                >
-                  <UserPlus className="w-3.5 h-3.5" /> Provision New Agent (Sign Up)
-                </button>
+                {loginError && (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] font-bold text-center">
+                    {loginError}
+                  </div>
+                )}
+                <div className="flex justify-center pt-1">
+                  <button 
+                    onClick={() => setShowManualLogin(true)}
+                    className="text-[9px] font-black uppercase text-slate-500 hover:text-emerald-500 flex items-center gap-2 transition-colors"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" /> Manual Authorization Entry
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -4877,8 +3737,8 @@ const App: React.FC = () => {
                 <div className="relative group">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 group-focus-within:text-emerald-500 transition-colors" />
                   <input 
-                    type="email" 
-                    placeholder="Operator Email" 
+                    type="text" 
+                    placeholder="Operator ID" 
                     value={loginName} 
                     onChange={e => setLoginName(e.target.value)} 
                     className="w-full bg-black/40 border border-white/5 rounded-2xl py-4 pl-12 pr-6 text-white text-sm focus:bg-black/60 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-700 font-bold" 
@@ -4888,7 +3748,7 @@ const App: React.FC = () => {
                   <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 group-focus-within:text-emerald-500 transition-colors" />
                   <input 
                     type="password" 
-                    placeholder="Secure credentials" 
+                    placeholder="Encrypted Token" 
                     value={loginPassword} 
                     onChange={e => setLoginPassword(e.target.value)} 
                     className="w-full bg-black/40 border border-white/5 rounded-2xl py-4 pl-12 pr-6 text-white text-sm focus:bg-black/60 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-700 font-bold" 
@@ -4910,29 +3770,14 @@ const App: React.FC = () => {
                 {isLoggingIn ? (
                   <>
                     <RefreshCcw className="w-4 h-4 animate-spin" />
-                    {isSignUp ? 'Provisioning...' : 'Verifying...'}
+                    Verifying Secure Token...
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="w-4 h-4" />
-                    {isSignUp ? 'Register Agent' : 'Authorize Session'}
+                    Authorize Session
                   </>
                 )}
-              </button>
-
-              <div className="relative py-4 flex items-center">
-                <div className="flex-grow border-t border-white/5"></div>
-                <span className="flex-shrink mx-4 text-[9px] font-black text-slate-600 uppercase tracking-widest">or use Google</span>
-                <div className="flex-grow border-t border-white/5"></div>
-              </div>
-
-              <button 
-                type="button"
-                onClick={handleGoogleLogin}
-                className="w-full py-4 bg-white/5 border border-white/5 hover:bg-white/10 text-white font-black uppercase text-xs rounded-2xl transition-all flex items-center justify-center gap-3 active:scale-95 group"
-              >
-                <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center font-black text-[10px] group-hover:bg-emerald-500 group-hover:text-black transition-colors">G</div>
-                Google Sign In
               </button>
             </form>
           )}
@@ -4949,357 +3794,176 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className={`min-h-screen ${theme === 'light' ? 'light theme-light bg-[#f8fafc] text-slate-800' : 'dark theme-dark bg-[#0a0a0c] text-slate-200'} font-sans selection:bg-emerald-500/30 transition-colors duration-300`}>
+    <div className="min-h-screen bg-[#0a0a0c] text-slate-200 font-sans selection:bg-emerald-500/30">
       <header className="border-b border-white/5 bg-black/60 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-[1600px] mx-auto px-4 lg:px-6 h-20 flex items-center justify-between gap-3 xl:gap-4">
-          <div className="flex items-center gap-3 xl:gap-4 shrink-0">
-            <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => setCurrentView('ANALYST_DASHBOARD')}>
+        <div className="max-w-[1600px] mx-auto px-6 h-20 flex items-center justify-between gap-8">
+          <div className="flex items-center gap-8 shrink-0">
+            <div className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentView('ANALYST_DASHBOARD')}>
               <div className="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/10"><Shield className="text-black w-6 h-6" /></div>
-              <h1 className="text-lg font-bold text-white tracking-tight hidden 2xl:block">DEFINE A+ <span className="text-emerald-500">AI</span></h1>
+              <h1 className="text-lg font-bold text-white tracking-tight hidden xl:block">DEFINE A+ <span className="text-emerald-500">AI</span></h1>
             </div>
-            <nav className="flex items-center bg-white/5 rounded-xl p-1 border border-white/5 overflow-x-auto custom-scrollbar max-w-full">
-              {/* GROUP: OPERATIONS */}
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[8px] font-mono font-black uppercase tracking-widest text-slate-500 px-1 select-none hidden lg:inline">Ops</span>
-                <button onClick={() => setCurrentView('FORENSICS')} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'FORENSICS' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Forensics</button>
-                <button onClick={() => setCurrentView('ANALYST_DASHBOARD')} id="nav-analyst-tab" data-testid="nav-analyst-tab" className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'ANALYST_DASHBOARD' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Analyst Dashboard</button>
-                <button onClick={() => setCurrentView('CASES')} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'CASES' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Case Management</button>
-                <button onClick={() => setCurrentView('ANNOTATIONS')} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'ANNOTATIONS' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Evidence Vault</button>
-              </div>
-
-              {/* VERTICAL SEPARATOR */}
-              <div className="w-px h-4 bg-white/15 mx-1.5 shrink-0" aria-hidden="true" />
-
-              {/* GROUP: AUDIT / GOVERNANCE */}
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[8px] font-mono font-black uppercase tracking-widest text-slate-500 px-1 select-none hidden lg:inline">Audit</span>
-                <button onClick={() => setCurrentView('REPORTING')} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'REPORTING' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Reporting</button>
-                <button onClick={() => setCurrentView('COMPLIANCE')} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'COMPLIANCE' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Compliance</button>
-              </div>
-
-              {/* VERTICAL SEPARATOR */}
-              <div className="w-px h-4 bg-white/15 mx-1.5 shrink-0" aria-hidden="true" />
-
-              {/* GROUP: SECURITY / INFRASTRUCTURE */}
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[8px] font-mono font-black uppercase tracking-widest text-slate-500 px-1 select-none hidden lg:inline">Security</span>
-                <button onClick={() => setCurrentView('API_REGISTRY')} className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'API_REGISTRY' ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20' : 'text-slate-400 hover:text-white'}`}>API Registry</button>
-                <button onClick={() => setCurrentView('SECURITY_HEALTH')} id="nav-security-health-tab" data-testid="nav-security-health-tab" className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${currentView === 'SECURITY_HEALTH' ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20' : 'text-slate-400 hover:text-white'}`}>Security Health</button>
-              </div>
+            <nav className="flex bg-white/5 rounded-xl p-1 border border-white/5">
+              <button onClick={() => setCurrentView('FORENSICS')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'FORENSICS' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Forensics</button>
+              <button onClick={() => setCurrentView('ANALYST_DASHBOARD')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'ANALYST_DASHBOARD' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Analyst Dashboard</button>
+              <button onClick={() => setCurrentView('CASES')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'CASES' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Cases</button>
+              <button onClick={() => setCurrentView('ANNOTATIONS')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'ANNOTATIONS' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Evidence Vault</button>
+              <button onClick={() => setCurrentView('REPORTING')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'REPORTING' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Reporting</button>
+              <button onClick={() => setCurrentView('COMPLIANCE')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'COMPLIANCE' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Compliance</button>
+              {(currentAnalyst.role === 'administrator' || currentAnalyst.role === 'auditor') && (
+                <button onClick={() => setCurrentView('SETTINGS')} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${currentView === 'SETTINGS' ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}>Settings</button>
+              )}
             </nav>
           </div>
 
-          <div className="flex-1 max-w-sm xl:max-w-md relative min-w-[180px]" ref={searchContainerRef}>
-            <div className="relative group">
-              <button 
-                type="button"
-                id="btn-global-search-execute"
-                onClick={() => handleExecuteGlobalEventSearch(searchTerm)}
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-emerald-400 group-focus-within:text-emerald-500 transition-colors z-10"
-                title="Search all platform events"
-              >
-                <SearchIcon className="w-4 h-4" />
-              </button>
-              <input 
-                id="input-global-event-search"
-                data-testid="input-global-event-search"
-                ref={searchInputRef}
-                type="text" 
-                value={searchTerm} 
-                onChange={e => {
-                  const val = e.target.value;
-                  setSearchTerm(val);
-                  if (currentView === 'SIEM') {
-                    setSiemExternalQuery(val);
-                  }
-                  if (!isSearchDropdownOpen) {
-                    setIsSearchDropdownOpen(true);
-                  }
-                }} 
-                onFocus={() => setIsSearchDropdownOpen(true)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleExecuteGlobalEventSearch(searchTerm);
-                  }
-                }}
-                placeholder="Search any event, TXID, IP, actor, alert (Alt + S)..." 
-                className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-32 text-sm text-white focus:bg-white/10 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-600 font-medium" 
-              />
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                {searchTerm && (
-                  <button
-                    type="button"
-                    id="btn-global-search-clear"
-                    data-testid="btn-global-search-clear"
-                    aria-label="Clear search"
-                    onClick={() => {
-                      setSearchTerm('');
-                      setSelectedTypes([]);
-                      setSiemExternalQuery('');
-                      setSiemSelectedEventId(null);
-                      searchInputRef.current?.focus();
-                    }}
-                    className="group/clear p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-rose-200 hover:bg-rose-500/20 hover:border-rose-400/40 hover:shadow-sm hover:shadow-rose-500/20 transform transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 motion-reduce:transition-none motion-reduce:transform-none"
-                    title="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/clear:scale-105 group-hover/clear:rotate-90 motion-reduce:transition-none motion-reduce:transform-none" />
-                  </button>
-                )}
-
-                {/* Filter toggle button */}
+          <div ref={globalSearchContainerRef} className="flex-grow max-w-2xl relative group">
+            <SearchIcon className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-500 transition-colors pointer-events-none" />
+            <input 
+              ref={searchInputRef}
+              data-testid="input-global-event-search"
+              type="text" 
+              value={searchTerm} 
+              onFocus={() => setIsGlobalSearchOpen(true)}
+              onChange={e => {
+                setSearchTerm(e.target.value);
+                setIsGlobalSearchOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && searchTerm.trim()) {
+                  recordRecentSearch(searchTerm);
+                }
+              }}
+              placeholder="Search any platform event, TXID, IP, actor, SIEM, IDS, Malware..." 
+              className="w-full bg-white/5 border border-white/10 rounded-2xl py-2.5 pl-11 pr-24 text-xs text-white focus:bg-white/10 focus:border-emerald-500/60 outline-none transition-all placeholder:text-slate-500 font-medium" 
+            />
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+              {searchTerm && (
                 <button
                   type="button"
-                  onClick={() => setIsSearchDropdownOpen(!isSearchDropdownOpen)}
-                  className={`p-1.5 rounded-lg border transition-all flex items-center gap-1 text-[9px] font-bold ${
-                    isSearchDropdownOpen || selectedTypes.length > 0
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-white/5 text-slate-400 border-white/5 hover:text-white hover:bg-white/10'
-                  }`}
-                  title="Toggle transaction type filter suggestions (Alt + S)"
-                >
-                  <Filter className="w-3 h-3" />
-                  {selectedTypes.length > 0 && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  )}
-                </button>
-
-                {/* Keyboard Shortcut Badge */}
-                <button
-                  type="button"
+                  data-testid="btn-global-search-clear"
                   onClick={() => {
+                    setSearchTerm('');
                     searchInputRef.current?.focus();
-                    setIsSearchDropdownOpen(true);
                   }}
-                  className="hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded border border-white/10 bg-black/50 text-[9px] font-mono text-emerald-400 font-black select-none hover:border-emerald-500/40 transition-colors"
-                  title="Keyboard Shortcut: Alt + S"
+                  aria-label="Clear search"
+                  title="Clear search"
+                  className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-rose-400 hover:bg-rose-500/20 hover:border-rose-500/40 transform transition-all duration-200 hover:scale-110 active:scale-90 motion-reduce:transform-none group/clear"
                 >
-                  <span>Alt</span>
-                  <span>+</span>
-                  <span>S</span>
+                  <X className="w-3.5 h-3.5 transition-transform duration-200 group-hover/clear:rotate-90 motion-reduce:transform-none" />
                 </button>
+              )}
+              <div className="hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded border border-white/10 bg-black/40 text-[9px] font-mono font-bold text-slate-500 select-none">
+                Alt+S
               </div>
             </div>
 
-            {/* Universal Event Search & Type Suggestions Dropdown */}
             <SearchTypeFilterDropdown
-              isOpen={isSearchDropdownOpen}
-              onClose={() => setIsSearchDropdownOpen(false)}
-              transactions={transactions}
-              selectedTypes={selectedTypes}
-              onToggleType={(type) => {
-                toggleTypeSelection(type);
-              }}
-              onSelectExactType={(type) => {
-                if (type === 'Logins') {
-                  toggleTypeSelection('Logins');
-                  setSearchTerm('');
-                  saveSearchToStorage('Logins');
+              isOpen={isGlobalSearchOpen}
+              searchTerm={searchTerm}
+              selectedType={selectedTypes[0] || 'All'}
+              availableTypes={['All', ...TRANSACTION_TYPES, 'Logins']}
+              matchingEvents={globalSearchMatches}
+              recentSearches={recentSearches}
+              onSelectType={(type) => {
+                if (type === 'All') {
+                  setSelectedTypes([]);
                 } else {
                   setSelectedTypes([type]);
-                  setSearchTerm(type);
-                  saveSearchToStorage(type);
                 }
-                addLog(`SEARCH_FILTER: Filtered view for transaction type "${type}".`);
+                setCurrentView('FORENSICS');
+                setIsGlobalSearchOpen(false);
               }}
-              onClearTypes={() => {
-                setSelectedTypes([]);
-                setSearchTerm('');
-                setSiemExternalQuery('');
-                setSiemSelectedEventId(null);
-                addLog('SEARCH_FILTER: Reset transaction type filters.');
-              }}
-              onApplySearchPreset={(preset) => {
-                setSearchTerm(preset);
-                setSiemExternalQuery(preset);
-                if (preset.trim()) {
-                  saveSearchToStorage(preset.trim());
-                }
-                addLog(`SEARCH_FILTER: Applied filter preset "${preset}".`);
-              }}
-              currentSearchTerm={searchTerm}
-              matchingEvents={globalEventSearchResult.items}
-              totalMatchingEvents={globalEventSearchResult.items.length}
-              searchExecutionMs={globalEventSearchResult.executionMs}
               onSelectEvent={handleSelectGlobalEvent}
-              onOpenAllInSiem={(query) => {
-                setSiemExternalQuery(query);
-                setSiemSelectedEventId(null);
-                setCurrentView('SIEM');
-                addLog(`GLOBAL_SEARCH: Opened all matches for "${query}" in SIEM.`);
+              onApplyRecentSearch={(term) => {
+                setSearchTerm(term);
+                recordRecentSearch(term);
+                setIsGlobalSearchOpen(true);
+                searchInputRef.current?.focus();
               }}
+              onSaveCurrentSearch={(term) => {
+                recordRecentSearch(term, globalSearchMatches.length);
+              }}
+              onRemoveRecentSearch={removeRecentSearch}
+              onClearRecentSearches={() => {
+                setRecentSearches([]);
+                try {
+                  localStorage.removeItem('define_recent_searches');
+                } catch {
+                  // ignore
+                }
+              }}
+              onClose={() => setIsGlobalSearchOpen(false)}
+              inputRef={searchInputRef}
             />
           </div>
 
-          {/* Activated Investigation Notes Box */}
-          <div className="flex items-center gap-2 flex-1 max-w-xs xl:max-w-md min-w-[200px]" id="investigation-notes-container">
-            <div className="relative flex-grow group">
-              <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                <FileText className={`w-3.5 h-3.5 transition-colors ${
-                  notesStatus === 'committed' ? 'text-emerald-400' :
-                  notesStatus === 'saved' ? 'text-blue-400' :
-                  notes.trim() ? 'text-amber-400' : 'text-slate-500'
-                }`} />
-                {notes.trim() && (
-                  <span className={`w-1.5 h-1.5 rounded-full ${
-                    notesStatus === 'saved' ? 'bg-blue-400' :
-                    notesStatus === 'committed' ? 'bg-emerald-400 animate-pulse' :
-                    'bg-amber-400 animate-pulse'
-                  }`} />
-                )}
+          {currentView === 'ANALYST_DASHBOARD' && (
+            <div className="flex items-center gap-3 flex-grow max-w-md">
+              <div className="relative flex-grow group">
+                <FileText className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-emerald-500 transition-colors" />
+                <input 
+                  type="text" 
+                  value={notes} 
+                  onChange={e => setNotes(e.target.value)} 
+                  placeholder="Investigation Notes..." 
+                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 text-xs text-white focus:bg-white/10 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-600 font-medium" 
+                />
               </div>
-              <input 
-                id="input-investigation-notes"
-                data-testid="input-investigation-notes"
-                type="text" 
-                value={notes} 
-                onChange={e => {
-                  setNotes(e.target.value);
-                  if (notesStatus !== 'idle') setNotesStatus('idle');
-                }} 
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleSaveNotes('draft');
-                  }
-                }}
-                placeholder="Investigation Notes (Enter to save)..." 
-                className="w-full bg-white/5 border border-white/5 rounded-2xl py-2.5 pl-10 pr-24 text-xs text-white focus:bg-white/10 focus:border-emerald-500/50 outline-none transition-all placeholder:text-slate-600 font-medium" 
-              />
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                {notesStatus === 'saved' && (
-                  <span className="text-[9px] font-mono font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20 flex items-center gap-1 animate-in fade-in">
-                    <CheckCircle2 className="w-2.5 h-2.5" /> Saved
-                  </span>
-                )}
-                {notesStatus === 'committed' && (
-                  <span className="text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 flex items-center gap-1 animate-in fade-in">
-                    <CheckCircle2 className="w-2.5 h-2.5" /> Committed
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowNotesModal(true)}
-                  className="p-1.5 hover:bg-white/10 text-slate-400 hover:text-white rounded-lg transition-colors"
-                  title="Expand Full Investigation Notebook"
+              <div className="relative">
+                <button 
+                  onClick={() => setSaveDropdownOpen(!saveDropdownOpen)}
+                  className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all active:scale-95 shadow-lg shadow-emerald-500/20"
                 >
-                  <Maximize2 className="w-3 h-3" />
+                  {isSavingNotes ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  Save
+                  <ChevronDown className={`w-3 h-3 transition-transform ${saveDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
+                
+                {saveDropdownOpen && (
+                  <div className="absolute top-full mt-2 right-0 w-48 bg-[#151518] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-[100] animate-in slide-in-from-top-2 duration-200">
+                    <button 
+                      onClick={handleSaveNotes}
+                      className="w-full px-4 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-emerald-400 transition-all flex items-center gap-3 border-b border-white/5"
+                    >
+                      <Database className="w-3.5 h-3.5" /> Commit to Case
+                    </button>
+                    <button 
+                      onClick={handleSaveNotes}
+                      className="w-full px-4 py-3 text-left text-[9px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-blue-400 transition-all flex items-center gap-3 border-b border-white/5"
+                    >
+                      <History className="w-3.5 h-3.5" /> Save Draft
+                    </button>
+                    <button 
+                      onClick={() => setSaveDropdownOpen(false)}
+                      className="w-full px-4 py-3 text-left text-[9px] font-black uppercase tracking-widest text-rose-500 hover:bg-rose-500/10 transition-all flex items-center gap-3"
+                    >
+                      <X className="w-3.5 h-3.5" /> Discard
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
+          )}
 
-            <div className="relative">
-              <button 
-                id="btn-save-investigation-notes"
-                data-testid="btn-save-investigation-notes"
-                onClick={() => setSaveDropdownOpen(!saveDropdownOpen)}
-                className="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-emerald-500 text-black text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all active:scale-95 shadow-lg shadow-emerald-500/20 shrink-0"
-              >
-                {isSavingNotes ? <RefreshCcw className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-                <span>Save</span>
-                <ChevronDown className={`w-3 h-3 transition-transform ${saveDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-              
-              {saveDropdownOpen && (
-                <div className="absolute top-full mt-2 right-0 w-52 bg-[#151518] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-[100] animate-in slide-in-from-top-2 duration-200">
-                  <button 
-                    onClick={() => handleSaveNotes('commit')}
-                    className="w-full px-4 py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-emerald-400 transition-all flex items-center gap-2.5 border-b border-white/5"
-                  >
-                    <Database className="w-3.5 h-3.5 text-emerald-400" /> Commit to Case
-                  </button>
-                  <button 
-                    onClick={() => handleSaveNotes('draft')}
-                    className="w-full px-4 py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-blue-400 transition-all flex items-center gap-2.5 border-b border-white/5"
-                  >
-                    <History className="w-3.5 h-3.5 text-blue-400" /> Save Draft
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setSaveDropdownOpen(false);
-                      setShowNotesModal(true);
-                    }}
-                    className="w-full px-4 py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-purple-400 transition-all flex items-center gap-2.5 border-b border-white/5"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5 text-purple-400" /> Expand Full Notebook
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setNotes(prev => prev + ` [${new Date().toLocaleTimeString()}] `);
-                      setSaveDropdownOpen(false);
-                    }}
-                    className="w-full px-4 py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-slate-300 hover:bg-white/5 hover:text-amber-400 transition-all flex items-center gap-2.5 border-b border-white/5"
-                  >
-                    <Clock className="w-3.5 h-3.5 text-amber-400" /> Insert Timestamp
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setNotes('');
-                      if (currentAnalyst) {
-                        localStorage.removeItem(`analyst_notes_${currentAnalyst.id}`);
-                      }
-                      setSaveDropdownOpen(false);
-                      addLog('INVESTIGATION: Notes cleared.');
-                    }}
-                    className="w-full px-4 py-2.5 text-left text-[9px] font-black uppercase tracking-widest text-rose-500 hover:bg-rose-500/10 transition-all flex items-center gap-2.5"
-                  >
-                    <X className="w-3.5 h-3.5" /> Discard / Clear
-                  </button>
+          <div className="flex items-center gap-2 shrink-0">
+             <div className="text-right hidden md:block mr-1">
+                <div className="text-xs font-bold text-white leading-none mb-1">{currentAnalyst.name}</div>
+                <div className="text-[8px] uppercase font-black text-emerald-500 tracking-wider">
+                  {firebaseUser ? 'CLOUD SYNC' : 'SEC_OP'} // LVL {currentAnalyst.clearance}
                 </div>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-             <NotificationCenter
-               alerts={securityAlerts}
-               onAcknowledgeAlert={handleAcknowledgeAlert}
-               onDismissAlert={handleRemoveAlertFromStream}
-               onAcknowledgeAll={handleAcknowledgeAllAlerts}
-               onClearAll={handleClearAllAlerts}
-               onBlockTx={handleBlockTxFromAlert}
-               onInspectTx={handleInspectTxFromAlert}
-               alertThreshold={alertThreshold}
-               onChangeAlertThreshold={setAlertThreshold}
-               onTriggerTestAlert={handleTriggerTestAlert}
-             />
-             <div className="hidden lg:block mr-2">
-               <SecurityStatus />
              </div>
-             <button
-                id="nav-analyst-dashboard-btn"
-                data-testid="nav-analyst-dashboard-btn"
-                onClick={() => setCurrentView('ANALYST_DASHBOARD')}
-                className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl border transition-all text-left shrink-0 active:scale-95 ${
-                  currentView === 'ANALYST_DASHBOARD'
-                    ? 'bg-emerald-500/15 border-emerald-500/40 text-white shadow-lg shadow-emerald-500/10'
-                    : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-emerald-500/30 text-slate-300'
-                }`}
-                title="Switch to Analyst Dashboard"
+             <ThemeToggle />
+             <button 
+                onClick={() => setNotificationsEnabled(!notificationsEnabled)} 
+                className={`p-2.5 rounded-xl border transition-all active:scale-95 ${notificationsEnabled ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20' : 'bg-white/5 border-white/10 text-slate-500 hover:bg-white/10'}`}
+                title={notificationsEnabled ? "Mute Security Alerts" : "Enable Security Alerts"}
              >
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                  <User className="w-3.5 h-3.5" />
-                </div>
-                <div className="hidden sm:block leading-tight">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <span>{currentAnalyst.name}</span>
-                    {isSeniorAnalyst(currentAnalyst) ? (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[8px] font-black uppercase tracking-wider">
-                        Senior Analyst
-                      </span>
-                    ) : (
-                      <span className="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-400 border border-slate-500/30 text-[8px] font-black uppercase tracking-wider">
-                        {currentAnalyst.roleLabel || currentAnalyst.role}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[8px] uppercase font-black text-emerald-500 tracking-wider">
-                    {isSeniorAnalyst(currentAnalyst) ? 'SENIOR_ANALYST // LVL 4' : `SEC_OP // LVL ${currentAnalyst.clearance}`}
-                  </div>
-                </div>
+                {notificationsEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
              </button>
              <button 
-                onClick={() => setShowLogoutConfirm(true)} 
+                onClick={() => {
+                  if (firebaseUser) void signOutUser();
+                  setCurrentAnalyst(null);
+                }} 
                 className="p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-rose-500/20 text-rose-500 transition-all active:scale-95 group relative"
                 title="Terminate Session"
              >
@@ -5308,377 +3972,91 @@ const App: React.FC = () => {
              </button>
           </div>
         </div>
-      </header>
-      
-      {/* Secondary Navigation Bar: Threat Defense, Intelligence & Settings Suite */}
-      <nav aria-label="Threat Defense & System Navigation" className="border-b border-white/5 bg-[#09090c]/90 backdrop-blur-xl sticky top-20 z-40">
-        <div className="max-w-[1600px] mx-auto px-6 py-2.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Defense & Intelligence</span>
-            </div>
-          </div>
 
-          {/* Navigation Bar housing categorized groups: Security, Intel, Admin */}
-          <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar py-0.5 max-w-full">
-            
-            {/* GROUP: SECURITY */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[9px] font-mono font-black uppercase tracking-widest text-rose-400/90 flex items-center gap-1 select-none px-1">
-                <ShieldAlert className="w-3 h-3 text-rose-400" />
-                <span>Security</span>
-              </span>
-              <button
-                id="nav-siem-tab"
-                data-testid="nav-siem-tab"
-                onClick={() => setCurrentView('SIEM')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'SIEM'
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                SIEM
-              </button>
-              <button 
-                onClick={() => setCurrentView('MALWARE_DEFENSE')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'MALWARE_DEFENSE' 
-                    ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Malware Defense
-              </button>
-              <button 
-                onClick={() => setCurrentView('IDS_IPS')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'IDS_IPS' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                IDS/IPS
-              </button>
-              <button 
-                onClick={() => setCurrentView('DLP_MONITOR')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'DLP_MONITOR' 
-                    ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Eye className="w-3.5 h-3.5" />
-                DLP Monitor
-              </button>
-            </div>
-
-            {/* VERTICAL SEPARATOR */}
-            <div className="w-px h-5 bg-white/20 mx-1.5 shrink-0" aria-hidden="true" />
-
-            {/* GROUP: INTEL */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[9px] font-mono font-black uppercase tracking-widest text-blue-400/90 flex items-center gap-1 select-none px-1">
-                <BrainCircuit className="w-3 h-3 text-blue-400" />
-                <span>Intel</span>
-              </span>
-              <button 
-                onClick={() => setCurrentView('UEBA')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'UEBA' 
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                UEBA
-              </button>
-              <button 
-                onClick={() => setCurrentView('THREAT_INTEL')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'THREAT_INTEL' 
-                    ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Globe className="w-3.5 h-3.5" />
-                Threat Intel
-              </button>
-              <button
-                id="nav-threat-hunting-tab"
-                data-testid="nav-threat-hunting-tab"
-                onClick={() => setCurrentView('THREAT_HUNTING')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'THREAT_HUNTING'
-                    ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20 font-black'
-                    : 'text-rose-300 hover:text-white hover:bg-rose-500/15 border border-rose-500/30'
-                }`}
-              >
-                <Target className="w-3.5 h-3.5" />
-                Threat Hunting
-              </button>
-              <button 
-                onClick={() => setCurrentView('PATTERN_DISCOVERY')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'PATTERN_DISCOVERY' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Pattern Discovery
-              </button>
-              <button 
-                id="nav-gnn-fraud-rings-tab"
-                data-testid="nav-gnn-fraud-rings-tab"
-                onClick={() => setCurrentView('GNN_FRAUD_RINGS')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'GNN_FRAUD_RINGS' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-emerald-400 hover:text-white hover:bg-emerald-500/10 border border-emerald-500/30'
-                }`}
-              >
-                <Cpu className="w-3.5 h-3.5" />
-                GNN Fraud Rings
-              </button>
-              <button 
-                id="nav-model-serving-tab"
-                data-testid="nav-model-serving-tab"
-                onClick={() => setCurrentView('MODEL_SERVING')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'MODEL_SERVING' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-blue-400 hover:text-white hover:bg-blue-500/10 border border-blue-500/30'
-                }`}
-              >
-                <Zap className="w-3.5 h-3.5" />
-                Model Serving
-              </button>
-              <button 
-                id="nav-ml-retraining-tab"
-                data-testid="nav-ml-retraining-tab"
-                onClick={() => setCurrentView('ML_RETRAINING')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'ML_RETRAINING' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-emerald-300 hover:text-white hover:bg-emerald-500/10 border border-emerald-500/30'
-                }`}
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                ML Retraining
-              </button>
-              <button 
-                onClick={() => setCurrentView('PATTERN_DRIFT')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'PATTERN_DRIFT' 
-                    ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <TrendingUp className="w-3.5 h-3.5" />
-                Pattern Drift
-              </button>
-              <button 
-                onClick={() => setCurrentView('DATA_PIPELINE')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'DATA_PIPELINE' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Database className="w-3.5 h-3.5" />
-                Data Pipeline
-              </button>
-            </div>
-
-            {/* VERTICAL SEPARATOR */}
-            <div className="w-px h-5 bg-white/20 mx-1.5 shrink-0" aria-hidden="true" />
-
-            {/* GROUP: ADMIN */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[9px] font-mono font-black uppercase tracking-widest text-amber-400/90 flex items-center gap-1 select-none px-1">
-                <ShieldCheck className="w-3 h-3 text-amber-400" />
-                <span>Admin</span>
-              </span>
-              <button
-                id="nav-admin-modal-btn"
-                data-testid="nav-admin-modal-btn"
-                type="button"
-                onClick={() => openAdminModal('PROVISION_AGENT')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 border shadow-sm ${
-                  isAdminSpaceAllowed
-                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/40 shadow-emerald-500/10'
-                    : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border-rose-500/30 shadow-rose-500/10'
-                }`}
-                title={
-                  isAdminSpaceAllowed
-                    ? `Admin Space Authorized (${currentAnalyst.name} • Allowed: ${ADMIN_SPACE_ALLOWLIST.join(', ')})`
-                    : `Admin Space Restricted to ${ADMIN_SPACE_ALLOWLIST.join(', ')} only`
-                }
-              >
-                {isAdminSpaceAllowed ? (
-                  <UserPlus className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-rose-400" />
-                )}
-                <span>Admin Space</span>
-                {!isAdminSpaceAllowed && (
-                  <span className="px-1 py-0.5 rounded bg-rose-500/20 text-[8px] font-mono uppercase text-rose-300">
-                    Locked
-                  </span>
-                )}
-              </button>
-              <button 
-                onClick={() => setCurrentView('AML')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'AML' 
-                    ? 'bg-amber-600 text-white shadow-lg shadow-amber-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                AML
-              </button>
-              <button 
-                id="nav-settings-tab"
-                data-testid="nav-settings-tab"
-                onClick={() => setCurrentView('SETTINGS')} 
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  currentView === 'SETTINGS' 
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 font-black' 
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Settings className="w-3.5 h-3.5" />
-                Settings
-              </button>
-            </div>
-
-          </div>
-
-          <div className="hidden lg:flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="uppercase tracking-widest text-slate-400">Active:</span>
-            <span className="text-white font-extrabold uppercase">{currentView.replace(/_/g, ' ')}</span>
-          </div>
-        </div>
-      </nav>
-      
-      {currentAnalyst && auth.currentUser && !auth.currentUser?.emailVerified && (
-        <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-3 text-amber-500">
-            <AlertTriangle className="w-4 h-4" />
-            <span className="text-[10px] font-bold uppercase tracking-widest leading-none">Security Restriction: Email verification pending. Access to records and dashboards may be limited.</span>
-          </div>
-          <button 
-            onClick={() => {
-              if (auth.currentUser && Date.now() - lastEmailSent > 60000) {
-                sendEmailVerification(auth.currentUser).then(() => {
-                  addLog('SECURITY: Verification email re-sent.');
-                  setLastEmailSent(Date.now());
-                }).catch(err => addLog(`ERR: ${err.message}`));
-              } else {
-                addLog('INFO: Please wait 60s before resending verification.');
-              }
-            }}
-            className="text-[10px] font-black text-amber-500 hover:text-amber-400 underline underline-offset-4 uppercase tracking-tighter"
-          >
-            {Date.now() - lastEmailSent < 60000 ? 'Wait 60s' : 'Resend Link'}
-          </button>
-        </div>
-      )}
-
-      {/* Real-Time Mock Seeding Control Center Bar */}
-      <div className="bg-[#0f0f13] border-b border-white/5 py-4 px-6">
-        <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="p-2 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 rounded-xl border border-emerald-500/25">
-              <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black text-white uppercase tracking-wider">Unified AI-Simulation Seeding Engine</span>
-                <span className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-emerald-500 animate-ping' : 'bg-rose-500'}`} />
-                <span className={`text-[8px] font-extrabold uppercase tracking-widest ${autoRefresh ? 'text-emerald-400' : 'text-rose-500'}`}>
-                  {autoRefresh ? 'STREAMING ACTIVE [10s INTERVAL]' : 'STREAMING PAUSED'}
-                </span>
-              </div>
-              <div className="text-[9px] text-slate-500 uppercase font-bold mt-0.5">Control live-mock transaction streams or inject diagnostic evidence stacks immediately</div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 sm:gap-3 w-full md:w-auto">
-            {/* Automatic Engine Toggle Tab */}
-            <div className="flex bg-white/5 rounded-xl p-1 border border-white/5 shrink-0">
-              <button 
-                onClick={() => {
-                  setAutoRefresh(true);
-                  addLog("SIM_STREAM: Real-time simulation flow activated. Pushing mixed transaction streams every 10s...");
-                }}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-1.5 sm:gap-2 ${autoRefresh ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20' : 'text-slate-400 hover:text-white'}`}
-              >
-                <div className={`w-1.5 h-1.5 rounded-full ${autoRefresh ? 'bg-black animate-pulse' : 'bg-slate-500'}`} />
-                Start Stream
-              </button>
-              <button 
-                onClick={() => {
-                  setAutoRefresh(false);
-                  addLog("SIM_STREAM: Real-time simulation stream paused by operator.");
-                }}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-2 ${!autoRefresh ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/20' : 'text-slate-400 hover:text-white'}`}
-              >
-                <div className={`w-1.5 h-1.5 rounded-full ${!autoRefresh ? 'bg-white' : 'bg-slate-500'}`} />
-                Pause Stream
-              </button>
-            </div>
-
-            <div className="h-4 w-[1px] bg-white/10 hidden sm:block" />
-
-            {/* Quick Bulk Access Tabs */}
-            <div className="flex flex-wrap sm:flex-nowrap bg-white/5 rounded-xl p-1 border border-white/5 items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-center">
-              <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest pl-2 hidden xs:inline sm:inline">Quick Seed:</span>
-              <button
-                onClick={() => handleBulkInject(30, true)}
-                className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/15 border border-emerald-500/10 transition-all flex items-center gap-1.5 whitespace-nowrap"
-                title="Populate 30 low-risk valid/legitimate payment transactions immediately"
-              >
-                <TrendingUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>+30 Valid</span>
-              </button>
-              <button
-                onClick={() => handleBulkInject(10, false)}
-                className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-rose-400 bg-rose-500/5 hover:bg-rose-500/15 border border-rose-500/10 transition-all flex items-center gap-1.5 whitespace-nowrap"
-                title="Populate 10 mixed payment transactions with randomized high score alerts and cases for training"
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                <span>+10 Mixed Threat</span>
-              </button>
-              <button
-                onClick={() => setShowCleanThreatsModal(true)}
-                disabled={isCleaningThreats}
-                className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap shadow-md active:scale-95"
-                title="Open Threat Queue Sanitizer to isolate, preview, filter, or purge mixed threat transactions"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span>{isCleaningThreats ? 'Cleaning...' : 'Clean Mixed Threat'}</span>
-              </button>
-              {currentView === 'FORENSICS' && (
+        {/* Defense & Intelligence Secondary Navigation Bar */}
+        <div className="border-t border-white/5 bg-slate-950/80">
+          <div className="max-w-[1600px] mx-auto px-6 py-2 flex items-center gap-4 overflow-x-auto">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-slate-500 shrink-0">
+              Defense &amp; Intelligence
+            </span>
+            <div className="flex items-center gap-1 shrink-0">
+              {(
+                [
+                  { id: 'SIEM', label: `SIEM (${siemEvents.length})` },
+                  { id: 'MALWARE', label: 'Malware Defense' },
+                  { id: 'IDS_IPS', label: 'IDS / IPS' },
+                  { id: 'DLP', label: 'DLP Monitor' },
+                ] as { id: View; label: string }[]
+              ).map((item) => (
                 <button
-                  onClick={() => {
-                    document.getElementById('unified-activity-ledger-section')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="flex-1 sm:flex-none justify-center px-2.5 sm:px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap shadow-md active:scale-95"
-                  title="Scroll down to Centered Unified Activity Ledger"
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCurrentView(item.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    currentView === item.id
+                      ? 'bg-emerald-500 text-slate-950 font-bold'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
                 >
-                  <Database className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Activity Ledger</span>
+                  {item.label}
                 </button>
-              )}
+              ))}
+            </div>
+            <div className="h-4 w-px bg-white/10 shrink-0" />
+            <div className="flex items-center gap-1 shrink-0">
+              {(
+                [
+                  { id: 'UEBA', label: 'UEBA' },
+                  { id: 'THREAT_INTEL', label: 'Threat Intel' },
+                  { id: 'THREAT_HUNTING', label: 'Threat Hunting' },
+                  { id: 'AML', label: 'AML Desk' },
+                  {
+                    id: 'MULE_DETECTION',
+                    label: activeMuleCount > 0 ? `Mule Detection (${activeMuleCount})` : 'Mule Detection',
+                  },
+                ] as { id: View; label: string }[]
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCurrentView(item.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    currentView === item.id
+                      ? 'bg-emerald-500 text-slate-950 font-bold'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="h-4 w-px bg-white/10 shrink-0" />
+            <div className="flex items-center gap-1 shrink-0">
+              {(
+                [
+                  { id: 'ML_RETRAINING', label: 'ML Retraining' },
+                  { id: 'DATA_PIPELINE', label: 'Data Pipeline & Indexing' },
+                  { id: 'SECURITY_HEALTH', label: 'Security Health' },
+                  { id: 'API_REGISTRY', label: 'API Registry' },
+                ] as { id: View; label: string }[]
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setCurrentView(item.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                    currentView === item.id
+                      ? 'bg-emerald-500 text-slate-950 font-bold'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
       {currentView === 'FORENSICS' ? (
         <main className="max-w-[1600px] mx-auto p-6 grid grid-cols-12 gap-6 animate-in fade-in duration-500">
@@ -5690,9 +4068,7 @@ const App: React.FC = () => {
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Status Badges</h3>
               </div>
               <div className="space-y-2">
-                {Object.entries(classificationStyles)
-                  .filter(([k]) => k !== 'fallback' && !['Escalated', 'Legitimate', 'Suspected Fraud', 'Investigating', 'Account Compromise', 'High Risk', 'Merchant Analysis', 'Pattern Matching', 'Confirmed Fraud'].includes(k))
-                  .map(([key, style]: [string, any]) => (
+                {Object.entries(classificationStyles).filter(([k]) => k !== 'fallback').map(([key, style]: [string, any]) => (
                   <button 
                     key={key}
                     onClick={() => setFilterClassification(filterClassification === key ? null : key)}
@@ -5700,7 +4076,7 @@ const App: React.FC = () => {
                   >
                     <div className="flex items-center gap-3">
                       <div className={`p-2 rounded-xl ${style.bg} border ${style.border} group-hover:scale-110 transition-transform`}>
-                        {React.createElement(style.icon, { className: `w-3.5 h-3.5 ${style.color}` })}
+                        <style.icon className={`w-3.5 h-3.5 ${style.color}`} />
                       </div>
                       <span className={`text-[10px] font-bold uppercase tracking-tight ${filterClassification === key ? style.color : 'text-slate-500 group-hover:text-slate-300'}`}>
                         {style.label}
@@ -5755,109 +4131,6 @@ const App: React.FC = () => {
                    ))}
                 </div>
               </div>
-
-              <div className="mt-8 pt-6 border-t border-white/5 space-y-4">
-                {/* Admin Modal Launcher Card (Restricted to Camohg 1, Camohg 2, Camohg 3) */}
-                <div
-                  id="provision-new-agent-panel"
-                  data-testid="provision-new-agent-panel"
-                  className={`p-4 rounded-2xl border shadow-xl space-y-3 ${
-                    isAdminSpaceAllowed
-                      ? 'bg-gradient-to-br from-emerald-500/[0.10] via-black/50 to-purple-500/[0.08] border-emerald-500/30'
-                      : 'bg-gradient-to-br from-rose-500/[0.10] via-black/50 to-slate-900/60 border-rose-500/30'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`p-1.5 rounded-lg border ${
-                          isAdminSpaceAllowed
-                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                            : 'bg-rose-500/15 border-rose-500/30 text-rose-400'
-                        }`}
-                      >
-                        {isAdminSpaceAllowed ? (
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                        ) : (
-                          <Lock className="w-3.5 h-3.5" />
-                        )}
-                      </div>
-                      <div>
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-white">
-                          Admin Identity Space
-                        </h4>
-                        <div className="text-[8px] font-mono text-amber-300/90 mt-0.5 uppercase tracking-wider">
-                          Camohg 1 • Camohg 2 • Camohg 3 Only
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {isAdminSpaceAllowed ? (
-                    <>
-                      <p className="text-[9px] text-slate-400 leading-relaxed">
-                        Authorized as <span className="text-emerald-300 font-bold">{currentAnalyst.name}</span>. Provisioning New Agent, Analysts Directory, and IAM Access Control are unlocked.
-                      </p>
-
-                      <div className="space-y-1.5">
-                        <button
-                          id="btn-open-provision-agent-modal"
-                          data-testid="btn-open-provision-agent-modal"
-                          type="button"
-                          onClick={() => openAdminModal('PROVISION_AGENT')}
-                          className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-[9px] tracking-widest flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-lg shadow-emerald-500/20"
-                        >
-                          <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                          <span>Provision New Agent</span>
-                        </button>
-
-                        <div className="grid grid-cols-2 gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openAdminModal('ANALYSTS')}
-                            className="py-2 px-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 font-black uppercase text-[8px] tracking-wider flex items-center justify-center gap-1 transition-all active:scale-95"
-                          >
-                            <Users className="w-3 h-3 shrink-0" />
-                            <span>Analysts ({provisionedAnalysts.length})</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openAdminModal('IAM_ACCESS')}
-                            className="py-2 px-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-black uppercase text-[8px] tracking-wider flex items-center justify-center gap-1 transition-all active:scale-95"
-                          >
-                            <Lock className="w-3 h-3 shrink-0" />
-                            <span>IAM Access</span>
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="space-y-2">
-                      <p className="text-[9px] text-rose-300/90 leading-relaxed">
-                        Access denied for <span className="font-bold text-white">{currentAnalyst.name}</span>. Admin Space is strictly reserved for <span className="font-bold text-emerald-300">Camohg 1, Camohg 2, and Camohg 3</span>.
-                      </p>
-                      <button
-                        id="btn-open-provision-agent-modal"
-                        data-testid="btn-open-provision-agent-modal"
-                        type="button"
-                        onClick={() => openAdminModal('PROVISION_AGENT')}
-                        className="w-full py-2 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-black uppercase text-[8px] tracking-widest flex items-center justify-center gap-1.5 transition-all"
-                      >
-                        <Lock className="w-3 h-3 shrink-0" />
-                        <span>Switch to Camohg 1 / 2 / 3</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <button 
-                  onClick={() => setShowLogoutConfirm(true)}
-                  className="w-full flex items-center justify-center gap-3 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 hover:bg-rose-500/20 transition-all active:scale-95 group"
-                >
-                  <LogOut className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-                  <span className="text-[10px] font-black uppercase tracking-widest">Log Off Session</span>
-                </button>
-              </div>
             </section>
           </div>
 
@@ -5869,747 +4142,247 @@ const App: React.FC = () => {
               <StatCard icon={Target} label="AI Precision" value={`${stats.accuracy.toFixed(1)}%`} color="text-emerald-400" />
             </div>
 
-            <section className={
-              isFullscreenVelocity
-                ? "fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-2xl p-6 md:p-10 overflow-y-auto flex flex-col justify-start border-0 rounded-none shadow-2xl h-screen w-screen"
-                : "bg-white/5 border border-white/5 rounded-3xl overflow-hidden shadow-2xl p-6 relative"
-            }>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-3 border-b border-white/5">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <TrendingUp className="w-4 h-4 text-emerald-500" />
-                    <h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                      Activity Velocity Monitor {isFullscreenVelocity && <span className="text-emerald-400 text-[10px] ml-2 font-mono">[FULLSCREEN ANALYSIS]</span>}
-                    </h2>
-                  </div>
-                  <p className="text-[10px] text-slate-500 uppercase font-bold flex flex-wrap items-center gap-2">
-                    <span>
-                      {velocityViewMode === 'chart' 
-                        ? 'Real-time behavior pattern recognition' 
-                        : velocityViewMode === 'heatmap'
-                          ? '24-hour threat density distribution'
-                          : velocityViewMode === 'map'
-                            ? 'Real-time geographical threat origin vectors'
-                            : velocityViewMode === 'trend7d'
-                              ? '7-Day Flagged Trend & Emerging Campaign Forensics'
-                              : 'Transaction volume distribution by tier'}
-                    </span>
-                    <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-600" />
-                    <span className="text-emerald-400 font-mono text-[9px]">
-                      {velocityRefreshInterval === 'manual' ? '• MANUAL SYNC' : `• AUTO-REFRESH: ${velocityRefreshInterval}`}
-                    </span>
-                    {velocityRiskFilter !== 'ALL' && (
-                      <>
-                        <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-slate-600" />
-                        <span className="text-amber-400 font-mono text-[9px]">
-                          • RISK FILTER: {velocityRiskFilter} ({velocityFilteredTransactions.length} txs)
-                        </span>
-                      </>
-                    )}
-                  </p>
-                </div>
+            <section className="bg-white/5 border border-white/5 rounded-3xl overflow-hidden shadow-2xl p-6 relative">
+              <div className="absolute top-0 right-0 p-6 flex items-center gap-2">
+                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div><span className="text-[8px] font-black uppercase text-slate-500">Risk Intensity</span></div>
+                <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"></div><span className="text-[8px] font-black uppercase text-slate-500">Volume</span></div>
+              </div>
+              <div className="flex items-center gap-2 mb-2"><TrendingUp className="w-4 h-4 text-emerald-500" /><h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Activity Velocity Monitor</h2></div>
+              <p className="text-[10px] text-slate-500 uppercase font-bold">Real-time behavior pattern recognition</p>
+              <RealTimeChart transactions={transactions} />
+            </section>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {/* Risk Level Filter Chips */}
-                  <div className="flex items-center bg-black/50 border border-white/10 rounded-xl p-1 gap-1">
-                    <button
-                      onClick={() => {
-                        const next = velocityRiskFilter === 'CRITICAL' ? 'ALL' : 'CRITICAL';
-                        setVelocityRiskFilter(next);
-                        addLog(`VELOCITY_FILTER: Filter set to ${next === 'ALL' ? 'All Risk Levels' : 'Critical Only'}`);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 border ${
-                        velocityRiskFilter === 'CRITICAL'
-                          ? 'bg-rose-500 text-white border-rose-400 shadow-md shadow-rose-500/20'
-                          : 'bg-transparent text-slate-400 border-transparent hover:text-rose-400 hover:bg-rose-500/10'
-                      }`}
-                      title="Filter to Critical Risk data points (Score 80+ / Blocked)"
+            <section className="bg-white/5 border border-white/5 rounded-3xl overflow-hidden shadow-2xl">
+              <div className="p-4 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                <div className="flex items-center gap-2"><Database className="w-4 h-4 text-emerald-500" /><h2 className="text-xs font-bold uppercase tracking-widest text-slate-400">Unified Activity Ledger</h2></div>
+                <div className="flex items-center gap-3">
+                  <button 
+                    onClick={() => setHideClosed(!hideClosed)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${hideClosed ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
+                    title={hideClosed ? "Showing Active Only" : "Showing All Activities"}
+                  >
+                    {hideClosed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {hideClosed ? 'Active Only' : 'All Activities'}
+                  </button>
+                  <div className="relative" ref={typeDropdownRef}>
+                    <button 
+                      onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${selectedTypes.length > 0 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full ${velocityRiskFilter === 'CRITICAL' ? 'bg-white' : 'bg-rose-500'}`} />
-                      <span>Critical Only</span>
+                      <Filter className="w-3.5 h-3.5" />
+                      {selectedTypes.length === 0 ? 'All Types' : `${selectedTypes.length} Active`}
+                      <ChevronDownIcon className={`w-3 h-3 transition-transform ${isTypeDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
-
-                    <button
-                      onClick={() => {
-                        const next = velocityRiskFilter === 'HIGH' ? 'ALL' : 'HIGH';
-                        setVelocityRiskFilter(next);
-                        addLog(`VELOCITY_FILTER: Filter set to ${next === 'ALL' ? 'All Risk Levels' : 'High Risk'}`);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 border ${
-                        velocityRiskFilter === 'HIGH'
-                          ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-amber-500/20'
-                          : 'bg-transparent text-slate-400 border-transparent hover:text-amber-400 hover:bg-amber-500/10'
-                      }`}
-                      title="Filter to High Risk data points (Score 60-79 / Flagged)"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${velocityRiskFilter === 'HIGH' ? 'bg-black' : 'bg-amber-500'}`} />
-                      <span>High Risk</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        const next = velocityRiskFilter === 'STANDARD' ? 'ALL' : 'STANDARD';
-                        setVelocityRiskFilter(next);
-                        addLog(`VELOCITY_FILTER: Filter set to ${next === 'ALL' ? 'All Risk Levels' : 'Standard'}`);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 border ${
-                        velocityRiskFilter === 'STANDARD'
-                          ? 'bg-emerald-500 text-black border-emerald-400 shadow-md shadow-emerald-500/20'
-                          : 'bg-transparent text-slate-400 border-transparent hover:text-emerald-400 hover:bg-emerald-500/10'
-                      }`}
-                      title="Filter to Standard Low Risk data points (Score <60 / Approved)"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${velocityRiskFilter === 'STANDARD' ? 'bg-black' : 'bg-emerald-500'}`} />
-                      <span>Standard</span>
-                    </button>
-                  </div>
-
-                  {velocityViewMode === 'chart' && (
-                    <div className="hidden lg:flex items-center gap-2 mr-1">
-                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div><span className="text-[8px] font-black uppercase text-slate-500">Risk Intensity</span></div>
-                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"></div><span className="text-[8px] font-black uppercase text-slate-500">Volume</span></div>
-                    </div>
-                  )}
-
-                  {/* Refresh Interval Custom Dropdown */}
-                  <div className="flex items-center gap-1.5 bg-black/50 border border-white/10 rounded-xl px-2.5 py-1">
-                    <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span className="hidden lg:inline text-[9px] font-black uppercase tracking-wider text-slate-400">Refresh:</span>
-                    <select
-                      value={velocityRefreshInterval}
-                      onChange={(e) => {
-                        const val = e.target.value as '5s' | '10s' | '30s' | 'manual';
-                        setVelocityRefreshInterval(val);
-                        addLog(`VELOCITY_CONFIG: Refresh interval set to ${val === 'manual' ? 'Manual' : val}.`);
-                      }}
-                      className="bg-transparent text-emerald-400 text-[9px] font-black uppercase tracking-wider focus:outline-none cursor-pointer py-0.5"
-                    >
-                      <option value="5s" className="bg-slate-900 text-white">5s</option>
-                      <option value="10s" className="bg-slate-900 text-white">10s</option>
-                      <option value="30s" className="bg-slate-900 text-white">30s</option>
-                      <option value="manual" className="bg-slate-900 text-amber-400">Manual</option>
-                    </select>
-                    {velocityRefreshInterval === 'manual' && (
-                      <button
-                        onClick={triggerVelocityRefresh}
-                        disabled={isManualRefreshing}
-                        className={`ml-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 transition-all active:scale-95 flex items-center gap-1 border border-emerald-500/30 ${
-                          isManualRefreshing ? 'animate-spin' : ''
-                        }`}
-                        title="Trigger Manual Data Refresh Now"
-                      >
-                        <RefreshCw className="w-3 h-3" />
-                        <span className="text-[8px] font-black uppercase hidden sm:inline">Sync</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Dynamic Threshold Markers Popover Trigger */}
-                  <div className="relative">
-                    <button
-                      onClick={() => setShowVelocityThresholdPopover(!showVelocityThresholdPopover)}
-                      className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all active:scale-95 flex items-center gap-1.5 ${
-                        isVelocityThresholdEnabled
-                          ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/30 text-rose-300 shadow-sm shadow-rose-500/10'
-                          : 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-400 hover:text-white'
-                      }`}
-                      title="Configure Dynamic Chart Threshold Markers & Alert Levels"
-                    >
-                      <SlidersHorizontal className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Thresholds</span>
-                      {isVelocityThresholdEnabled && (
-                        <span className="text-[8px] font-mono px-1 py-0.2 bg-rose-500/30 text-rose-200 rounded font-black">
-                          {velocityThresholdScore}
-                        </span>
-                      )}
-                    </button>
-
-                    {/* Threshold Configuration Dropdown/Popover */}
-                    {showVelocityThresholdPopover && (
-                      <div className="absolute right-0 sm:right-auto sm:left-0 mt-2 w-72 bg-slate-950/95 border border-white/15 rounded-2xl p-4 shadow-2xl backdrop-blur-2xl z-50 space-y-3.5 text-slate-200">
-                        <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-                          <div className="flex items-center gap-2">
-                            <Target className="w-4 h-4 text-rose-400" />
-                            <span className="text-xs font-black uppercase tracking-wider text-white">Dynamic Chart Markers</span>
-                          </div>
-                          <button
-                            onClick={() => setShowVelocityThresholdPopover(false)}
-                            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-all"
+                    
+                    {isTypeDropdownOpen && (
+                      <div className="absolute right-0 top-full mt-2 w-56 bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl z-20 py-2 animate-in fade-in zoom-in-95 duration-100 origin-top-right">
+                        <div className="px-4 py-2 border-b border-white/5 mb-1 flex items-center justify-between">
+                          <span className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Filter Activity</span>
+                          <button 
+                            onClick={() => setSelectedTypes([])}
+                            className="text-[8px] font-black uppercase text-emerald-500 hover:text-emerald-400"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            Reset
                           </button>
                         </div>
-
-                        {/* Enable/Disable Toggle */}
-                        <div className="flex items-center justify-between bg-white/5 p-2.5 rounded-xl border border-white/5">
-                          <span className="text-[10px] font-bold text-slate-300">Enable Threshold Markers</span>
-                          <button
-                            onClick={() => setIsVelocityThresholdEnabled(!isVelocityThresholdEnabled)}
-                            className={`w-10 h-5 rounded-full p-0.5 transition-colors duration-200 ease-in-out relative ${
-                              isVelocityThresholdEnabled ? 'bg-rose-500' : 'bg-slate-700'
-                            }`}
-                          >
-                            <div
-                              className={`w-4 h-4 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-                                isVelocityThresholdEnabled ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
-                        </div>
-
-                        {/* Risk Score Threshold Slider */}
-                        <div className="space-y-1.5">
-                          <div className="flex justify-between items-center text-[10px]">
-                            <span className="font-extrabold uppercase text-slate-400">Risk Score Marker</span>
-                            <span className="font-mono font-black text-rose-400">{velocityThresholdScore} / 100</span>
-                          </div>
-                          <input
-                            type="range"
-                            min="10"
-                            max="100"
-                            step="5"
-                            value={velocityThresholdScore}
-                            disabled={!isVelocityThresholdEnabled}
-                            onChange={(e) => setVelocityThresholdScore(parseInt(e.target.value))}
-                            className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-rose-500 disabled:opacity-40"
-                          />
-                          <div className="flex justify-between text-[8px] text-slate-500 font-mono">
-                            <span>10 (Sens)</span>
-                            <span>50 (Med)</span>
-                            <span>90 (Strict)</span>
-                          </div>
-                        </div>
-
-                        {/* Volume Threshold Slider */}
-                        <div className="space-y-1.5 pt-1 border-t border-white/5">
-                          <div className="flex justify-between items-center text-[10px]">
-                            <span className="font-extrabold uppercase text-slate-400">Volume Surge Marker</span>
-                            <span className="font-mono font-black text-amber-400">{velocityThresholdVolume} txs / window</span>
-                          </div>
-                          <input
-                            type="range"
-                            min="1"
-                            max="20"
-                            step="1"
-                            value={velocityThresholdVolume}
-                            disabled={!isVelocityThresholdEnabled}
-                            onChange={(e) => setVelocityThresholdVolume(parseInt(e.target.value))}
-                            className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500 disabled:opacity-40"
-                          />
-                          <div className="flex justify-between text-[8px] text-slate-500 font-mono">
-                            <span>1 tx</span>
-                            <span>10 txs</span>
-                            <span>20 txs</span>
-                          </div>
-                        </div>
-
-                        {/* Quick Presets */}
-                        <div className="pt-2 border-t border-white/10 space-y-1.5">
-                          <span className="text-[9px] font-extrabold uppercase text-slate-400 block">Preset Levels</span>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            <button
-                              onClick={() => {
-                                setVelocityThresholdScore(80);
-                                setVelocityThresholdVolume(8);
-                                setIsVelocityThresholdEnabled(true);
-                              }}
-                              className="px-2 py-1 bg-white/5 hover:bg-rose-500/20 text-rose-300 border border-white/10 hover:border-rose-500/30 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all"
+                        {[...TRANSACTION_TYPES, 'Logins'].map(type => {
+                          const isSelected = selectedTypes.includes(type);
+                          return (
+                            <button 
+                              key={type} 
+                              onClick={() => toggleTypeSelection(type)}
+                              className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group`}
                             >
-                              Strict (80)
+                              <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-400' : 'text-slate-400 group-hover:text-white'}`}>
+                                {type}
+                              </span>
+                              {isSelected && <Check className="w-3 h-3 text-emerald-500" />}
                             </button>
-                            <button
-                              onClick={() => {
-                                setVelocityThresholdScore(70);
-                                setVelocityThresholdVolume(5);
-                                setIsVelocityThresholdEnabled(true);
-                              }}
-                              className="px-2 py-1 bg-white/5 hover:bg-amber-500/20 text-amber-300 border border-white/10 hover:border-amber-500/30 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all"
-                            >
-                              Std (70)
-                            </button>
-                            <button
-                              onClick={() => {
-                                setVelocityThresholdScore(50);
-                                setVelocityThresholdVolume(3);
-                                setIsVelocityThresholdEnabled(true);
-                              }}
-                              className="px-2 py-1 bg-white/5 hover:bg-emerald-500/20 text-emerald-300 border border-white/10 hover:border-emerald-500/30 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all"
-                            >
-                              Sens (50)
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Automated n8n Alerting Section */}
-                        <div className="pt-2.5 border-t border-white/10 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-rose-400">
-                              <Bell className="w-3.5 h-3.5" />
-                              <span className="text-[10px] font-black uppercase tracking-wider text-white">n8n Automated Alerts</span>
-                            </div>
-                            <span className="text-[8px] font-mono px-1.5 py-0.5 bg-rose-500/20 text-rose-300 rounded border border-rose-500/30">
-                              {autoNotifyOnThreshold ? 'Auto Active' : 'Manual'}
-                            </span>
-                          </div>
-
-                          {/* Auto-Dispatch Toggle */}
-                          <div className="flex items-center justify-between bg-white/5 p-2 rounded-xl border border-white/5">
-                            <span className="text-[9px] font-bold text-slate-300">Auto-Alert on Threshold Breach</span>
-                            <button
-                              onClick={() => setAutoNotifyOnThreshold(!autoNotifyOnThreshold)}
-                              className={`w-8 h-4 rounded-full p-0.5 transition-colors duration-200 ease-in-out relative ${
-                                autoNotifyOnThreshold ? 'bg-rose-500' : 'bg-slate-700'
-                              }`}
-                            >
-                              <div
-                                className={`w-3 h-3 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-                                  autoNotifyOnThreshold ? 'translate-x-4' : 'translate-x-0'
-                                }`}
-                              />
-                            </button>
-                          </div>
-
-                          {/* Target Channel Selector */}
-                          <div className="space-y-1">
-                            <span className="text-[8.5px] font-extrabold uppercase text-slate-400">Target Channel</span>
-                            <div className="grid grid-cols-3 gap-1">
-                              <button
-                                onClick={() => setVelocityNotifyChannel('email')}
-                                className={`px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 border ${
-                                  velocityNotifyChannel === 'email'
-                                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                    : 'bg-white/5 text-slate-400 border-white/5 hover:text-white'
-                                }`}
-                              >
-                                <Mail className="w-2.5 h-2.5" />
-                                Email
-                              </button>
-                              <button
-                                onClick={() => setVelocityNotifyChannel('slack')}
-                                className={`px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 border ${
-                                  velocityNotifyChannel === 'slack'
-                                    ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                                    : 'bg-white/5 text-slate-400 border-white/5 hover:text-white'
-                                }`}
-                              >
-                                <MessageSquare className="w-2.5 h-2.5" />
-                                Slack
-                              </button>
-                              <button
-                                onClick={() => setVelocityNotifyChannel('both')}
-                                className={`px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 border ${
-                                  velocityNotifyChannel === 'both'
-                                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                                    : 'bg-white/5 text-slate-400 border-white/5 hover:text-white'
-                                }`}
-                              >
-                                <Bell className="w-2.5 h-2.5" />
-                                Both
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Custom n8n Webhook Endpoint Input */}
-                          <div className="space-y-1">
-                            <span className="text-[8.5px] font-extrabold uppercase text-slate-400 flex justify-between">
-                              <span>n8n Webhook URL</span>
-                              <span className="text-[7.5px] font-mono text-slate-500">{customN8nWebhookUrl ? 'Custom' : 'Default / Simulation'}</span>
-                            </span>
-                            <input
-                              type="url"
-                              placeholder="https://n8n.yourdomain.com/webhook/..."
-                              value={customN8nWebhookUrl}
-                              onChange={(e) => setCustomN8nWebhookUrl(e.target.value)}
-                              className="w-full px-2 py-1 bg-slate-900 border border-white/10 rounded-lg text-[9px] font-mono text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-rose-500/50"
-                            />
-                          </div>
-
-                          {/* Dispatch Breach Alert Button */}
-                          <button
-                            onClick={() => handleDispatchN8nThresholdAlert(false)}
-                            disabled={isDispatchingN8nAlert || !isVelocityThresholdEnabled}
-                            className="w-full py-1.5 bg-rose-500 hover:bg-rose-600 active:scale-95 text-white rounded-xl text-[9px] font-black uppercase tracking-wider transition-all shadow-md shadow-rose-500/20 disabled:opacity-50 flex items-center justify-center gap-1.5"
-                          >
-                            {isDispatchingN8nAlert ? (
-                              <>
-                                <RefreshCw className="w-3 h-3 animate-spin" />
-                                <span>Dispatching n8n Alert...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Send className="w-3 h-3" />
-                                <span>Dispatch n8n Breach Alert Now</span>
-                              </>
-                            )}
-                          </button>
-
-                          {/* Status Message Display */}
-                          {n8nAlertStatusMsg && (
-                            <div className={`p-2 rounded-lg text-[8.5px] font-mono leading-tight border ${
-                              n8nAlertStatusMsg.startsWith('ERROR')
-                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                            }`}>
-                              {n8nAlertStatusMsg}
-                            </div>
-                          )}
-                        </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
 
-                  {/* Interactive View Toggle */}
-                  <div className="flex flex-wrap bg-black/50 border border-white/10 rounded-xl p-1 gap-1">
-                    <button
-                      onClick={() => setVelocityViewMode('chart')}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        velocityViewMode === 'chart'
-                          ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Switch to Real-time Line Chart View"
-                    >
-                      <Activity className="w-3.5 h-3.5" />
-                      <span>Line Chart</span>
-                    </button>
-                    <button
-                      onClick={() => setVelocityViewMode('intensity')}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        velocityViewMode === 'intensity'
-                          ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20 font-bold'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Switch to Risk Intensity Heatmap (Time of Day × Typology)"
-                    >
-                      <Flame className="w-3.5 h-3.5" />
-                      <span>Risk Intensity</span>
-                    </button>
-                    <button
-                      onClick={() => setVelocityViewMode('trend7d')}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        velocityViewMode === 'trend7d'
-                          ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Switch to 7-Day Trend Analysis & Emerging Campaign Radar"
-                    >
-                      <TrendingUp className="w-3.5 h-3.5" />
-                      <span>7-Day Trends</span>
-                    </button>
-                    <button
-                      onClick={() => setVelocityViewMode('heatmap')}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        velocityViewMode === 'heatmap'
-                          ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Switch to Anomaly Heatmap View"
-                    >
-                      <Grid3X3 className="w-3.5 h-3.5" />
-                      <span>Heatmap View</span>
-                    </button>
-                    <button
-                      onClick={() => setVelocityViewMode('histogram')}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        velocityViewMode === 'histogram'
-                          ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Switch to Volume Distribution Histogram View"
-                    >
-                      <BarChart3 className="w-3.5 h-3.5" />
-                      <span>Histogram</span>
-                    </button>
-                    <button
-                      onClick={() => setVelocityViewMode('map')}
-                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
-                        velocityViewMode === 'map'
-                          ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
-                          : 'text-slate-400 hover:text-white hover:bg-white/5'
-                      }`}
-                      title="Switch to Real-time d3-geo Global Threat Map View"
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      <span>Threat Map</span>
-                    </button>
-                  </div>
-
-                  {/* Export CSV Data Button */}
-                  <button
-                    onClick={exportVelocityDataToCSV}
-                    disabled={isExporting || velocityFilteredTransactions.length === 0}
-                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/20 text-slate-300 hover:text-emerald-400 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5"
-                    title={`Export Activity Velocity Data (${velocityViewMode} view, ${velocityRiskFilter} filter) to CSV`}
+                  <button 
+                    onClick={downloadCSVReport} 
+                    disabled={isExporting}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 ${isExporting ? 'bg-white/5 border-white/10 text-slate-500 cursor-not-allowed' : 'bg-emerald-500/10 hover:bg-emerald-500 hover:text-black border-emerald-500/20'}`}
                   >
-                    <Download className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Export CSV</span>
+                    {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    {isExporting ? 'Processing...' : 'Export All'}
                   </button>
-
-                  {/* Generate PDF Forensic Report Button */}
-                  <button
-                    onClick={handleGenerateVelocityPdfReport}
-                    disabled={isGeneratingPdfReport || velocityFilteredTransactions.length === 0}
-                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 hover:text-rose-200 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 shadow-sm shadow-rose-500/10"
-                    title="Generate AI Forensic PDF Report summarizing filtered dataset, threat patterns, and recommendations"
-                  >
-                    {isGeneratingPdfReport ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 text-rose-400 animate-spin shrink-0" />
-                        <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Generating PDF...</span>
-                      </>
-                    ) : (
-                      <>
-                        <FileText className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                        <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Generate PDF Report</span>
-                      </>
-                    )}
-                  </button>
-
-                  {/* Reset Filters & View Customizations Button */}
-                  <button
-                    onClick={handleResetVelocityView}
-                    className={`p-2 sm:px-3 sm:py-1.5 rounded-xl border transition-all active:scale-95 flex items-center gap-1.5 ${
-                      velocityRiskFilter !== 'ALL' || velocityViewMode !== 'chart' || velocityRefreshInterval !== '10s' || isFullscreenVelocity || velocityThresholdScore !== 70 || velocityThresholdVolume !== 5 || !isVelocityThresholdEnabled
-                        ? 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/30 text-amber-400 shadow-sm shadow-amber-500/10'
-                        : 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-400 hover:text-white'
-                    }`}
-                    title="Reset risk filter to ALL, view mode to Line Chart, refresh interval to 10s, and dynamic thresholds"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Reset</span>
-                  </button>
-
-                  {/* Fullscreen Button */}
-                  <button
-                    onClick={() => setIsFullscreenVelocity(!isFullscreenVelocity)}
-                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/5 hover:bg-emerald-500/10 border border-white/10 hover:border-emerald-500/20 text-slate-300 hover:text-emerald-400 transition-all active:scale-95 flex items-center gap-1.5"
-                    title={isFullscreenVelocity ? "Exit Fullscreen View" : "Expand Section to Fullscreen"}
-                  >
-                    {isFullscreenVelocity ? (
-                      <>
-                        <Minimize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Exit Fullscreen</span>
-                      </>
-                    ) : (
-                      <>
-                        <Maximize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span className="hidden sm:inline text-[9px] font-black uppercase tracking-wider">Fullscreen</span>
-                      </>
-                    )}
-                  </button>
+                  {selectedTxIds.size > 0 && (
+                    <div className="flex items-center gap-2 animate-in slide-in-from-right-2">
+                      <button 
+                        onClick={exportSelectedToCSV} 
+                        disabled={isExporting}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 ${isExporting ? 'bg-white/5 border-white/10 text-slate-500 cursor-not-allowed' : 'bg-blue-500 text-white border-blue-400/20'}`}
+                      >
+                        {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                        {isExporting ? 'Processing...' : `Export Selected (${selectedTxIds.size})`}
+                      </button>
+                      <button 
+                        onClick={() => {
+                          setSelectedTxIds(new Set());
+                          addLog('Forensic selection cleared.');
+                        }}
+                        className="p-2 rounded-xl bg-white/5 border border-white/10 text-slate-500 hover:text-white hover:bg-rose-500/20 hover:border-rose-500/30 transition-all"
+                        title="Clear Selection"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
+              <div className="overflow-x-auto max-h-[600px] overflow-y-auto custom-scrollbar">
+                <table className="w-full text-left">
+                  <thead className="text-[10px] uppercase text-slate-500 tracking-wider font-bold bg-black/20 sticky top-0 z-10">
+                    <tr>
+                      <th className="px-6 py-4 w-10">
+                        <button 
+                          onClick={toggleAllSelection}
+                          className={`w-4 h-4 rounded border transition-all flex items-center justify-center ${selectedTxIds.size === processedTransactions.length && processedTransactions.length > 0 ? 'bg-emerald-500 border-emerald-500 text-black' : 'bg-white/5 border-white/10 hover:border-white/30'}`}
+                        >
+                          {selectedTxIds.size === processedTransactions.length && processedTransactions.length > 0 && <Check className="w-3 h-3" />}
+                        </button>
+                      </th>
+                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group/head" onClick={() => handleSort('location')}>
+                        <div className="flex items-center gap-2">Subject / Entity <SortIndicator active={sortConfig.key === 'location'} direction={sortConfig.direction} /></div>
+                      </th>
+                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group/head" onClick={() => handleSort('amount')}>
+                        <div className="flex items-center gap-2">Financials <SortIndicator active={sortConfig.key === 'amount'} direction={sortConfig.direction} /></div>
+                      </th>
+                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group/head" onClick={() => handleSort('score')}>
+                        <div className="flex items-center gap-2">Risk Vector <SortIndicator active={sortConfig.key === 'score'} direction={sortConfig.direction} /></div>
+                      </th>
+                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group/head" onClick={() => handleSort('timestamp')}>
+                        <div className="flex items-center gap-2">Temporal <SortIndicator active={sortConfig.key === 'timestamp'} direction={sortConfig.direction} /></div>
+                      </th>
+                      <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {processedTransactions.length > 0 ? processedTransactions.map(tx => {
+                      const severity = getScoreSeverity(tx.score);
+                      const isNewAlert = newAlertIds.has(tx.id);
+                      const isCritical = tx.status === TransactionStatus.BLOCKED || severity === 'Critical';
+                      const isHigh = severity === 'High';
+                      const isMedium = severity === 'Medium';
 
-              {/* View Content */}
-              {velocityViewMode === 'chart' ? (
-                <RealTimeChart 
-                  transactions={velocityFilteredTransactions} 
-                  onSelectTransaction={(tx) => setSelectedTx(tx)}
-                  thresholdScore={velocityThresholdScore}
-                  thresholdVolume={velocityThresholdVolume}
-                  isThresholdEnabled={isVelocityThresholdEnabled}
-                />
-              ) : velocityViewMode === 'intensity' ? (
-                <div className="mt-2">
-                  <RiskIntensityHeatmap
-                    transactions={velocityFilteredTransactions}
-                    onSelectTransaction={(tx) => setSelectedTx(tx)}
-                    onFilterLedger={(type) => {
-                      setSearchTerm(type);
-                      setIsSearchDropdownOpen(false);
-                      addLog(`LEDGER_FILTER: Filtered ledger to typology "${type}".`);
-                    }}
-                    onAddLog={addLog}
-                    hideCardWrapper={true}
-                  />
-                </div>
-              ) : velocityViewMode === 'trend7d' ? (
-                <div className="mt-2">
-                  <SevenDayTrendAnalysis
-                    transactions={velocityFilteredTransactions}
-                    analyst={currentAnalyst}
-                    onSelectTransaction={(tx) => setSelectedTx(tx)}
-                    onFilterCampaign={(campaignName, queryStr) => {
-                      setSearchTerm(queryStr);
-                      setIsSearchDropdownOpen(false);
-                      addLog(`CAMPAIGN_FILTER: Filtered ledger to query "${queryStr}" for campaign "${campaignName}".`);
-                    }}
-                    onDeployMitigation={(campaignId, ruleName) => {
-                      addLog(`MITIGATION_DEPLOYED: Security rule [${ruleName}] deployed for campaign [${campaignId}].`);
-                      addSecurityLog('RULE_DEPLOYED', 'WARNING', `Analyst ${currentAnalyst?.name || 'SYS'} deployed containment rule ${ruleName}.`);
-                    }}
-                    onTriggerSpikeAlert={(alert) => {
-                      addSecurityLog('TREND_SPIKE', alert.severity, `7-Day Trend Spike Alert: +${alert.dodGrowthRate}% DoD on ${alert.dayLabel} ($${alert.atRiskAmount.toLocaleString()} exposure).`);
-                    }}
-                    onAddLog={addLog}
-                    hideCardWrapper={true}
-                  />
-                </div>
-              ) : velocityViewMode === 'heatmap' ? (
-                <div className="mt-2">
-                  <AnomalyHeatmap 
-                    transactions={velocityFilteredTransactions} 
-                    hideCardWrapper={true}
-                    onSelectTransaction={(tx) => setSelectedTx(tx)}
-                  />
-                </div>
-              ) : velocityViewMode === 'map' ? (
-                <div className="mt-2">
-                  <GlobalThreatMapD3
-                    transactions={velocityFilteredTransactions}
-                    onSelectTransaction={(tx) => setSelectedTx(tx)}
-                    onInterdictIp={handleInterdictIp}
-                    selectedTxId={selectedTx?.id}
-                  />
-                </div>
-              ) : (
-                <VelocityHistogram 
-                  transactions={velocityFilteredTransactions}
-                  onSelectTransaction={(tx) => setSelectedTx(tx)}
-                />
-              )}
+                      let rowHighlightClass = 'border-transparent';
+                      if (isNewAlert) {
+                        rowHighlightClass = 'border-rose-500 bg-rose-500/[0.08] animate-pulse duration-1000';
+                      } else if (isCritical) {
+                        rowHighlightClass = 'border-rose-600 bg-rose-600/[0.04]';
+                      } else if (isHigh) {
+                        rowHighlightClass = 'border-rose-500/40 bg-rose-500/[0.02]';
+                      } else if (isMedium) {
+                        rowHighlightClass = 'border-amber-400/20 bg-amber-400/[0.01]';
+                      }
+
+                      return (
+                        <tr 
+                          key={tx.id} 
+                          className={`group hover:bg-white/[0.02] transition-all cursor-pointer border-l-4 ${rowHighlightClass} ${selectedTxIds.has(tx.id) ? 'bg-emerald-500/[0.03]' : ''}`} 
+                          onClick={() => handleAnalyze(tx)}
+                        >
+                          <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                            <button 
+                              onClick={(e) => toggleTxSelection(tx.id, e)}
+                              className={`w-4 h-4 rounded border transition-all flex items-center justify-center ${selectedTxIds.has(tx.id) ? 'bg-emerald-500 border-emerald-500 text-black' : 'bg-white/5 border-white/10 hover:border-white/30'}`}
+                            >
+                              {selectedTxIds.has(tx.id) && <Check className="w-3 h-3" />}
+                            </button>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className={`p-2.5 rounded-xl ${getSeverityStyle(getStatusSeverity(tx.status)).bg} border border-white/5 group-hover:scale-110 transition-transform`}>{React.createElement(getTypeIcon(tx), { className: `w-4 h-4 ${getSeverityStyle(getStatusSeverity(tx.status)).color}` })}</div>
+                              <div>
+                                <div className="text-sm font-bold text-white flex items-center gap-2">
+                                  {tx.merchant}
+                                  {tx.status === TransactionStatus.BLOCKED && <ShieldAlert className="w-3 h-3 text-rose-600 animate-bounce" />}
+                                  {severity === 'Critical' && tx.status !== TransactionStatus.BLOCKED && <AlertTriangle className="w-3 h-3 text-rose-500" />}
+                                  {isHigh && <div className="w-1.5 h-1.5 rounded-full bg-rose-500/60 shadow-[0_0_8px_rgba(244,63,94,0.4)]" />}
+                                  {tx.isSkimmingRisk && <div className="px-1.5 py-0.5 rounded bg-purple-500/10 border border-purple-500/20 text-[8px] font-black text-purple-400 uppercase tracking-tighter">Skimming Risk</div>}
+                                  {tx.isPinCompromised && <div className="px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20 text-[8px] font-black text-orange-400 uppercase tracking-tighter">PIN Compromise</div>}
+                                  {tx.isAfterHours && <div className="px-1.5 py-0.5 rounded bg-slate-500/10 border border-slate-500/20 text-[8px] font-black text-slate-400 uppercase tracking-tighter">After-Hours</div>}
+                                  {tx.isNetworkAlerted && <div className="px-1.5 py-0.5 rounded bg-rose-500/10 border border-rose-500/20 text-[8px] font-black text-rose-400 uppercase tracking-tighter animate-pulse">Network Alerted</div>}
+                                </div>
+                                <div className="text-[10px] text-slate-500 uppercase tracking-tighter flex items-center gap-1">
+                                  {tx.userId} <span className="opacity-30">•</span> {tx.activityType} <span className="opacity-30">•</span> {tx.id} <span className="opacity-30">•</span> {tx.location} <span className="opacity-30">•</span> <span className={tx.accountAgeDays < 30 ? 'text-rose-400' : tx.accountAgeDays < 90 ? 'text-amber-400' : ''}>{tx.accountAgeDays}d Age</span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            {tx.activityType === 'transaction' ? (
+                              <>
+                                <div className="text-sm font-bold text-white">${tx.amount.toLocaleString()}</div>
+                                <div className="text-[10px] text-slate-500 font-mono opacity-50">{tx.card}</div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="text-sm font-bold text-blue-400">AUTH</div>
+                                <div className="text-[10px] text-slate-500 font-mono opacity-50 flex items-center gap-1.5">
+                                  {tx.ipAddress}
+                                  <span className="text-[8px] text-emerald-500/60 font-black">±{tx.geoAccuracy}km</span>
+                                </div>
+                              </>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 min-w-[140px]">
+                             <div className="flex flex-col gap-1.5">
+                                <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden relative border border-white/5">
+                                  <div className={`h-full absolute left-0 top-0 transition-all duration-700 ${getSeverityStyle(getScoreSeverity(tx.score)).bar} ${getSeverityStyle(getScoreSeverity(tx.score)).shadow}`} style={{ width: `${tx.score}%` }} />
+                                </div>
+                                <div className={`text-[9px] font-black uppercase flex justify-between ${getSeverityStyle(getScoreSeverity(tx.score)).color}`}>
+                                  <span>Threat Index</span>
+                                  <span>{tx.score}%</span>
+                                </div>
+                             </div>
+                          </td>
+                          <td className="px-6 py-4">
+                             <div className="text-xs font-bold text-slate-300">{new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                             <div className="text-[9px] uppercase font-bold text-slate-600 tracking-wider">{new Date(tx.timestamp).toLocaleDateString()}</div>
+                          </td>
+                          <td className="px-6 py-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  exportTransactionsToCSV([tx], `define_aplus_tx_${tx.id}.csv`);
+                                  addLog(`Exported transaction ${tx.id} to CSV.`);
+                                }}
+                                className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/20 transition-all active:scale-90 text-[9px] font-black uppercase tracking-widest"
+                                title="Export to CSV"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Export
+                              </button>
+                              <button className="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 hover:text-black transition-all active:scale-90"><BrainCircuit className="w-4 h-4" /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    }) : (
+                      <tr><td colSpan={5} className="py-20 text-center"><div className="flex flex-col items-center justify-center text-slate-600 gap-4"><SearchIcon className="w-12 h-12 opacity-10" /><div className="text-xs font-black uppercase tracking-widest">No matching results</div></div></td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
-
-            {/* Standalone Risk Intensity Heatmap Matrix in Forensics Dashboard */}
-            {velocityViewMode !== 'intensity' && (
-              <section className="mt-6">
-                <RiskIntensityHeatmap
-                  transactions={velocityFilteredTransactions}
-                  onSelectTransaction={(tx) => setSelectedTx(tx)}
-                  onFilterLedger={(type) => {
-                    setSearchTerm(type);
-                    setIsSearchDropdownOpen(false);
-                    addLog(`LEDGER_FILTER: Filtered ledger to typology "${type}".`);
-                  }}
-                  onAddLog={addLog}
-                  hideCardWrapper={false}
-                />
-              </section>
-            )}
-
-            {/* Standalone Real-Time Global Threat Map Section in Forensics Dashboard */}
-            {velocityViewMode !== 'map' && (
-              <section className="mt-6">
-                <GlobalThreatMapD3
-                  transactions={velocityFilteredTransactions}
-                  onSelectTransaction={(tx) => setSelectedTx(tx)}
-                  onInterdictIp={handleInterdictIp}
-                  selectedTxId={selectedTx?.id}
-                />
-              </section>
-            )}
-
-            {/* Standalone 7-Day Trend Analysis & Emerging Campaign Radar in Forensics Dashboard */}
-            {velocityViewMode !== 'trend7d' && (
-              <section className="mt-6">
-                <SevenDayTrendAnalysis
-                  transactions={velocityFilteredTransactions}
-                  onSelectTransaction={(tx) => setSelectedTx(tx)}
-                  onFilterCampaign={(campaignName, queryStr) => {
-                    setSearchTerm(queryStr);
-                    setIsSearchDropdownOpen(false);
-                    addLog(`CAMPAIGN_FILTER: Filtered ledger to query "${queryStr}" for campaign "${campaignName}".`);
-                  }}
-                  onDeployMitigation={(campaignId, ruleName) => {
-                    addLog(`MITIGATION_DEPLOYED: Security rule [${ruleName}] deployed for campaign [${campaignId}].`);
-                    addSecurityLog('RULE_DEPLOYED', 'WARNING', `Analyst ${currentAnalyst?.name || 'SYS'} deployed containment rule ${ruleName}.`);
-                  }}
-                  onAddLog={addLog}
-                  hideCardWrapper={false}
-                />
-              </section>
-            )}
-
           </div>
 
-          <div className="col-span-12 xl:col-span-4" id="forensic-inspector-panel">
+          <div className="col-span-12 xl:col-span-4">
             <div className="sticky top-24 space-y-6">
-              <section className="bg-black/40 backdrop-blur-md border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl transition-all duration-500 opacity-100 scale-100">
-                {/* Top of Forensic Inspector Panel */}
-                <div className="px-5 py-3 border-b border-white/10 bg-white/[0.03] flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <BrainCircuit className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-300">
-                      Forensic Inspector
-                    </span>
-                    {selectedTx && (
-                      <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[9px] font-bold">
-                        {selectedTx.id}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      id="btn-inspector-copy-metadata"
-                      data-testid="btn-inspector-copy-metadata"
-                      onClick={handleCopyMetadata}
-                      disabled={!selectedTx}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
-                        copiedMetadata
-                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-sm shadow-emerald-500/10'
-                          : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/10 hover:border-white/20'
-                      }`}
-                      title="Copy all transaction details of the currently selected record to clipboard in JSON format"
-                    >
-                      {copiedMetadata ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      )}
-                      <span>{copiedMetadata ? 'Copied JSON!' : 'Copy Metadata'}</span>
-                    </button>
-                    <button
-                      id="btn-inspector-share-evidence"
-                      data-testid="btn-inspector-share-evidence"
-                      onClick={() => setShowEvidenceShareModal(true)}
-                      disabled={!selectedTx}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 hover:text-blue-300 border-blue-500/30 hover:border-blue-500/50 shadow-sm shadow-blue-500/10"
-                      title="Share selected transaction fields or full forensic dossier via secure email or platform channel"
-                    >
-                      <Share2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                      <span>Share Evidence</span>
-                    </button>
-                    <button
-                      id="btn-inspector-evidence-report"
-                      data-testid="btn-inspector-evidence-report"
-                      onClick={handleGenerateEvidenceReport}
-                      disabled={!selectedTx || isGeneratingEvidenceReport}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed ${
-                        isGeneratingEvidenceReport
-                          ? 'bg-rose-500/20 border-rose-500/30 text-rose-300'
-                          : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border-rose-500/30 hover:border-rose-500/50 shadow-sm shadow-rose-500/10'
-                      }`}
-                      title="Generate detailed forensic evidence dossier in PDF format using currently selected transaction data"
-                    >
-                      {isGeneratingEvidenceReport ? (
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-rose-400 shrink-0" />
-                      ) : (
-                        <FileText className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      )}
-                      <span>{isGeneratingEvidenceReport ? 'Compiling Dossier...' : 'Generate Evidence Report'}</span>
-                    </button>
-                  </div>
-                </div>
-
+              <section className={`bg-black/40 backdrop-blur-md border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl transition-all duration-500 ${selectedTx ? 'opacity-100 scale-100' : 'opacity-40 scale-[0.98] blur-sm grayscale pointer-events-none'}`}>
                 <div className="flex border-b border-white/10 bg-white/5 overflow-x-auto no-scrollbar">
-                  <button onClick={() => setDetailTab('OVERVIEW')} className={`flex-1 min-w-[75px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'OVERVIEW' ? 'text-emerald-500 bg-emerald-500/5 border-b-2 border-emerald-500' : 'text-slate-500 hover:text-white'}`}>Forensics</button>
-                  <button
-                    id="tab-inspector-notes"
-                    data-testid="tab-inspector-notes"
-                    onClick={() => setDetailTab('NOTES')}
-                    title="Forensic Dossier Notes (30-second Auto-Save Active)"
-                    className={`flex-1 min-w-[85px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors flex items-center justify-center gap-1 ${detailTab === 'NOTES' ? 'text-emerald-400 bg-emerald-500/10 border-b-2 border-emerald-400' : 'text-slate-400 hover:text-white'}`}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Notes</span>
-                    <span className="px-1 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/30 text-[7px] font-mono text-emerald-300">
-                      30s
-                    </span>
-                  </button>
-                  <button id="tab-inspector-timeline" data-testid="tab-inspector-timeline" onClick={() => setDetailTab('TIMELINE')} className={`flex-1 min-w-[75px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'TIMELINE' ? 'text-amber-400 bg-amber-500/5 border-b-2 border-amber-400' : 'text-slate-500 hover:text-white'}`}>Timeline</button>
-                  <button onClick={() => setDetailTab('INTELLIGENCE')} className={`flex-1 min-w-[75px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'INTELLIGENCE' ? 'text-blue-500 bg-blue-500/5 border-b-2 border-blue-500' : 'text-slate-500 hover:text-white'}`}>Intelligence</button>
-                  <button onClick={() => setDetailTab('INVESTIGATE')} className={`flex-1 min-w-[75px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'INVESTIGATE' ? 'text-purple-500 bg-purple-500/5 border-b-2 border-purple-500' : 'text-slate-500 hover:text-white'}`}>Investigate</button>
-                  <button onClick={() => setDetailTab('AUTOMATION')} className={`flex-1 min-w-[75px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'AUTOMATION' ? 'text-emerald-400 bg-emerald-400/5 border-b-2 border-emerald-400' : 'text-slate-500 hover:text-white'}`}>Automation</button>
+                  <button onClick={() => setDetailTab('OVERVIEW')} className={`flex-1 min-w-[100px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'OVERVIEW' ? 'text-emerald-500 bg-emerald-500/5' : 'text-slate-500 hover:text-white'}`}>Forensics</button>
+                  <button onClick={() => setDetailTab('INTELLIGENCE')} className={`flex-1 min-w-[100px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'INTELLIGENCE' ? 'text-blue-500 bg-blue-500/5' : 'text-slate-500 hover:text-white'}`}>Intelligence</button>
+                  <button onClick={() => setDetailTab('INVESTIGATE')} className={`flex-1 min-w-[100px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'INVESTIGATE' ? 'text-purple-500 bg-purple-500/5' : 'text-slate-500 hover:text-white'}`}>Investigate</button>
+                  <button onClick={() => setDetailTab('AUTOMATION')} className={`flex-1 min-w-[100px] py-4 text-[10px] font-black uppercase tracking-widest transition-colors ${detailTab === 'AUTOMATION' ? 'text-emerald-400 bg-emerald-400/5' : 'text-slate-500 hover:text-white'}`}>Automation</button>
                 </div>
 
                 <div className="p-6 min-h-[450px] flex flex-col">
@@ -6630,50 +4403,24 @@ const App: React.FC = () => {
                             <div className="flex justify-between text-[8px] font-black uppercase text-slate-600"><span>Minimal</span><span>Elevated</span><span>Critical</span></div>
                           </div>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          <div className="grid grid-cols-2 gap-3">
                             <button 
                               onClick={() => {
                                 exportTransactionsToCSV([selectedTx], `define_aplus_tx_${selectedTx.id}.csv`);
                                 addLog(`Quick Export: Transaction ${selectedTx.id} saved to CSV.`);
                               }}
                               disabled={isExporting}
-                              className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-slate-300 text-[9px] font-black uppercase tracking-widest hover:bg-white/10 transition-all active:scale-95 disabled:opacity-50"
+                              className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 text-[9px] font-black uppercase tracking-widest hover:bg-white/10 transition-all active:scale-95 disabled:opacity-50"
                             >
                               {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                              CSV Export
+                              Quick Export
                             </button>
                             <button 
                               onClick={() => toggleTxSelection(selectedTx.id)}
-                              className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${selectedTxIds.has(selectedTx.id) ? 'bg-emerald-500 border-emerald-500 text-black' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
+                              className={`flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 ${selectedTxIds.has(selectedTx.id) ? 'bg-emerald-500 border-emerald-500 text-black' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}`}
                             >
                               {selectedTxIds.has(selectedTx.id) ? <Check className="w-3.5 h-3.5" /> : <Layers className="w-3.5 h-3.5" />}
                               {selectedTxIds.has(selectedTx.id) ? 'Selected' : 'Select Case'}
-                            </button>
-                            <button
-                              id="btn-inspector-copy-metadata-action"
-                              data-testid="btn-inspector-copy-metadata-action"
-                              onClick={handleCopyMetadata}
-                              disabled={!selectedTx}
-                              className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50 ${
-                                copiedMetadata
-                                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                                  : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
-                              }`}
-                              title="Copy all transaction details of currently selected record to clipboard in JSON format"
-                            >
-                              {copiedMetadata ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
-                              {copiedMetadata ? 'Copied JSON!' : 'Copy Metadata'}
-                            </button>
-                            <button
-                              id="btn-inspector-share-evidence-action"
-                              data-testid="btn-inspector-share-evidence-action"
-                              onClick={() => setShowEvidenceShareModal(true)}
-                              disabled={!selectedTx}
-                              className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl border text-[9px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50 bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/20 text-blue-400 hover:text-blue-300"
-                              title="Share selected fields or full forensic dossier via secure email or platform channel"
-                            >
-                              <Share2 className="w-3.5 h-3.5 text-blue-400" />
-                              <span>Share Evidence</span>
                             </button>
                           </div>
 
@@ -6686,9 +4433,7 @@ const App: React.FC = () => {
                                 className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-emerald-500/50 appearance-none cursor-pointer font-bold"
                               >
                                 <option value="" disabled>Select Classification...</option>
-                                {Object.entries(classificationStyles)
-                                  .filter(([k]) => k !== 'fallback' && !['Escalated', 'Legitimate', 'Suspected Fraud', 'Investigating', 'Account Compromise', 'High Risk', 'Merchant Analysis', 'Pattern Matching'].includes(k))
-                                  .map(([key, style]) => (
+                                {Object.entries(classificationStyles).filter(([k]) => k !== 'fallback').map(([key, style]) => (
                                   <option key={key} value={style.label}>{style.label}</option>
                                 ))}
                               </select>
@@ -6702,154 +4447,65 @@ const App: React.FC = () => {
                             )}
                           </div>
 
+                          {selectedTxMuleProfile && (
+                            <div className="p-4 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-500/35 space-y-2.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 text-fuchsia-300 text-xs font-bold">
+                                  <GitBranch className="w-4 h-4" />
+                                  <span>Money Mule Account Match · {selectedTxMuleProfile.ringId}</span>
+                                </div>
+                                <span className="font-mono text-xs font-bold text-rose-400 tabular-nums">
+                                  Score {selectedTxMuleProfile.muleScore}
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-300 tabular-nums">
+                                {selectedTxMuleProfile.typology} · {selectedTxMuleProfile.passThroughRatioPct}% pass-through · {selectedTxMuleProfile.avgDwellMinutes}m dwell · Status: {selectedTxMuleProfile.status}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setCurrentView('MULE_DETECTION')}
+                                className="px-3 py-1.5 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-slate-950 text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
+                              >
+                                <GitBranch className="w-3.5 h-3.5" /> Open in Mule Detection
+                              </button>
+                            </div>
+                          )}
+
+                          <ForensicQuickFlagBar
+                            transaction={selectedTx}
+                            analyst={currentAnalyst}
+                            securityLogs={securityLogs}
+                            onQuickFlag={handleQuickFlagTransaction}
+                            onSaveInternalNote={handleSaveInternalNote}
+                            onLogSecurityEvent={(event, details, severity = 'INFO') =>
+                              addSecurityLog(event, severity, details)
+                            }
+                          />
+
                           <ForensicAnnotationPanel 
                             transactionId={selectedTx.id}
                             initialNotes={selectedTx.annotationNotes || ''}
-                            onSave={(updatedNotes) => handleUpdateAnnotationNotes(selectedTx.id, updatedNotes, false)}
-                            onAutoSave={(updatedNotes) => handleUpdateAnnotationNotes(selectedTx.id, updatedNotes, true)}
-                            onOpenSaveAllPanel={() => setDetailTab('NOTES')}
-                            onQuickFlag={(justification, internalNote) => handleQuickFlagConfirmedFraud(selectedTx, justification, internalNote)}
-                            currentAnnotation={selectedTx.annotation}
-                            onViewTimeline={() => setDetailTab('TIMELINE')}
-                            quickFlagCommitState={quickFlagCommitMap[selectedTx.id]}
-                            onAuthenticateAndSyncQuickFlag={() => handleAuthenticateAndSyncQuickFlag(selectedTx)}
-                            onExportSignedAuditLog={() => handleExportSignedAuditLog(selectedTx)}
-                            onGenerateAiJustification={(forceRefresh) => handleGenerateQuickFlagAiJustification(selectedTx, forceRefresh)}
-                            transactionEvidence={{
-                              id: selectedTx.id,
-                              merchant: selectedTx.merchant,
-                              amount: selectedTx.amount,
-                              score: selectedTx.score,
-                              ipAddress: selectedTx.ipAddress,
-                              device: selectedTx.device,
-                              reasons: selectedTx.reasons
-                            }}
+                            onSave={(notes) => handleUpdateAnnotationNotes(selectedTx.id, notes)}
                           />
 
-                          <SaveInvestigationNotesPanel
-                            transaction={selectedTx}
-                            cases={cases}
-                            currentAnalyst={currentAnalyst}
-                            customEvents={txTimelineEvents[selectedTx.id] || []}
-                            globalNotes={notes}
-                            onSaveAllInvestigationNotes={handleSaveAllInvestigationNotes}
-                            onOpenNotebookModal={() => setShowNotesModal(true)}
-                            onExportSignedAuditLog={() => handleExportSignedAuditLog(selectedTx)}
-                          />
-
-                          <div className="p-5 rounded-3xl bg-white/5 border border-white/10 space-y-4 animate-in fade-in duration-500">
-                            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                              <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                                <ShieldCheck className="w-4 h-4 text-emerald-500" /> Integrated Cyber-Ops Profile
-                              </h3>
-                              <span className="text-[8px] font-black uppercase tracking-widest text-[#10b981] bg-[#10b981]/10 px-2 py-0.5 rounded border border-[#10b981]/20">15 Operational Features</span>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+                               <div className="text-[8px] font-black text-slate-500 uppercase mb-1">IP Address</div>
+                               <div className="text-xs font-mono text-white flex items-center justify-between">
+                                 {selectedTx.ipAddress}
+                                 <span className="text-[9px] text-emerald-500 font-bold">±{selectedTx.geoAccuracy}km</span>
+                               </div>
                             </div>
-
-                            <div className="grid grid-cols-2 gap-3 text-left">
-                              {/* 1. Transaction ID */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Transaction ID</div>
-                                <div className="text-xs font-mono text-white font-bold mt-0.5">{selectedTx.id}</div>
-                              </div>
-
-                              {/* 2 & 3. Date & Time */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Temporal Origin</div>
-                                <div className="text-xs font-bold text-white mt-0.5">
-                                  {selectedTx.date || new Date(selectedTx.timestamp).toISOString().split('T')[0]} @ {selectedTx.time || new Date(selectedTx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </div>
-                              </div>
-
-                              {/* 4. Account Number */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Account Number</div>
-                                <div className="text-xs font-mono text-emerald-400 font-bold mt-0.5">{selectedTx.accountNumber || 'ACT-3918204918'}</div>
-                              </div>
-
-                              {/* 5. Customer Name */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Customer Name</div>
-                                <div className="text-xs font-bold text-white mt-0.5">{selectedTx.customerName || 'Alexander Wright'}</div>
-                              </div>
-
-                              {/* 6. Bank */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Origin Bank</div>
-                                <div className="text-xs font-bold text-yellow-500 mt-0.5">{selectedTx.bank || 'Chase Bank'}</div>
-                              </div>
-
-                              {/* 7. Transaction Type */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Transaction Type</div>
-                                <div className="text-xs font-bold text-blue-400 mt-0.5">{selectedTx.transactionType || selectedTx.type || 'Wire Transfer'}</div>
-                              </div>
-
-                              {/* 8. Amount (USD) */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Amount (USD)</div>
-                                <div className="text-xs font-bold text-emerald-500 mt-0.5">${(selectedTx.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                              </div>
-
-                              {/* 9. Channel */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Access Channel</div>
-                                <div className="text-xs font-bold text-purple-400 mt-0.5">{selectedTx.channel || 'Web Portal'}</div>
-                              </div>
-
-                              {/* 10. IP Address */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">IP Address</div>
-                                <div className="text-xs font-mono text-white mt-0.5">{decryptTxField(selectedTx, 'ipAddress')}</div>
-                              </div>
-
-                              {/* 11. Location */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Access Location</div>
-                                <div className="text-xs font-bold text-slate-300 mt-0.5">{decryptTxField(selectedTx, 'location')}</div>
-                              </div>
-
-                              {/* 12. Device */}
-                              <div className="col-span-2 p-3 rounded-xl bg-black/40 border border-white/5 flex items-center gap-3">
-                                <div className="p-2 rounded-lg bg-black/20">{React.createElement(getDeviceIcon(selectedTx.device), { className: "w-4 h-4 text-slate-400" })}</div>
-                                <div>
-                                  <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Device Fingerprint</div>
-                                  <div className="text-xs font-bold text-white">{selectedTx.device} <span className="text-slate-500 font-normal">({selectedTx.os})</span></div>
-                                </div>
-                              </div>
-
-                              {/* 13. Fraud Type */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Fraud Type</div>
-                                <span className={`text-[10px] font-black uppercase inline-block px-2 py-0.5 mt-1.5 rounded ${
-                                  selectedTx.score >= 75 ? 'bg-rose-500/10 border border-rose-500/20 text-rose-400' :
-                                  selectedTx.score >= 50 ? 'bg-amber-500/10 border border-amber-500/20 text-amber-400' :
-                                  'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
-                                }`}>
-                                  {selectedTx.fraudType || (selectedTx.score >= 75 ? 'Identity Theft' : selectedTx.score >= 50 ? 'Suspicious Velocity' : 'None / Low Risk')}
-                                </span>
-                              </div>
-
-                              {/* 14. Login Attempts */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5">
-                                <div className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Login Attempts</div>
-                                <div className="text-xs font-bold mt-0.5 flex items-center gap-1.5">
-                                  <span className={selectedTx.loginAttempts && selectedTx.loginAttempts > 2 ? "text-rose-400 font-black" : "text-emerald-400 font-black"}>
-                                    {selectedTx.loginAttempts || 1}
-                                  </span>
-                                  <span className="text-[9px] text-slate-500 tracking-widest uppercase">Attempts</span>
-                                </div>
-                              </div>
-
-                              {/* 15. Risk Score */}
-                              <div className="p-3 rounded-xl bg-black/40 border border-white/5 col-span-2">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="text-[8px] font-black text-slate-500 uppercase tracking-wider">Integrated Risk score</span>
-                                  <span className={`text-xs font-mono font-black ${getSeverityStyle(getScoreSeverity(selectedTx.score)).color}`}>{selectedTx.score}% / 100%</span>
-                                </div>
-                                <div className="w-full bg-black/60 rounded-full h-1.5 p-[1px] border border-white/5">
-                                  <div className={`h-full rounded-full ${getSeverityStyle(getScoreSeverity(selectedTx.score)).bar}`} style={{ width: `${selectedTx.score}%` }} />
-                                </div>
-                              </div>
+                            <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+                               <div className="text-[8px] font-black text-slate-500 uppercase mb-1">Subject ID</div>
+                               <div className="text-xs font-bold text-white">{selectedTx.userId}</div>
+                            </div>
+                            <div className="col-span-2 p-3 rounded-xl bg-white/5 border border-white/5 flex items-center gap-3">
+                               <div className="p-2 rounded-lg bg-black/20">{React.createElement(getDeviceIcon(selectedTx.device), { className: "w-4 h-4 text-slate-400" })}</div>
+                               <div>
+                                 <div className="text-[8px] font-black text-slate-500 uppercase">Hardware Fingerprint</div>
+                                 <div className="text-xs font-bold text-white">{selectedTx.device} <span className="text-slate-500 font-normal">({selectedTx.os})</span></div>
+                               </div>
                             </div>
                           </div>
 
@@ -7037,595 +4693,8 @@ const App: React.FC = () => {
                           )}
                         </div>
                       )}
-                      {detailTab === 'NOTES' && (
-                        <div className="space-y-5 animate-in slide-in-from-right-4 duration-300" id="inspector-notes-tab-content" data-testid="inspector-notes-tab-content">
-                          {/* Quick Flag Action Bar inside the Notes Tab */}
-                          <div
-                            id="notes-tab-quick-flag-card"
-                            data-testid="notes-tab-quick-flag-card"
-                            className={`p-4 rounded-2xl border transition-all space-y-3 ${
-                              selectedTx.annotation === 'Confirmed Fraud'
-                                ? 'bg-rose-500/15 border-rose-500/40 shadow-lg shadow-rose-500/10'
-                                : 'bg-gradient-to-r from-rose-500/10 via-white/[0.03] to-amber-500/10 border-rose-500/30'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-3 flex-wrap">
-                              <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400">
-                                  <AlertTriangle className="w-4 h-4" />
-                                </div>
-                                <div>
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <h4 className="text-[10px] font-black uppercase tracking-widest text-white">
-                                      Immediate Fraud Classification & Firestore Commit
-                                    </h4>
-                                    <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-[8px] font-mono font-black text-rose-300 uppercase">
-                                      {selectedTx.annotation || 'Unclassified'}
-                                    </span>
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full border text-[8px] font-mono font-black uppercase ${
-                                        auth.currentUser
-                                          ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                                          : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                                      }`}
-                                    >
-                                      {auth.currentUser
-                                        ? `Auth Verified: ${auth.currentUser.email || auth.currentUser.uid}`
-                                        : 'Local Session (Sign in for DB Write)'}
-                                    </span>
-                                  </div>
-                                  <p className="text-[9px] text-slate-300 mt-0.5">
-                                    Verify authentication state, classify <span className="font-mono font-bold text-white">{selectedTx.id}</span> as <span className="text-rose-300 font-bold">Confirmed Fraud</span>, append a system alert tag to the timeline, and permanently record in Firestore (<span className="font-mono text-emerald-300">transactions/{selectedTx.id}</span>).
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <button
-                                  id="btn-export-signed-audit-log"
-                                  data-testid="btn-export-signed-audit-log"
-                                  type="button"
-                                  onClick={() => handleExportSignedAuditLog(selectedTx)}
-                                  className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-black uppercase text-[10px] tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg shadow-amber-500/10"
-                                  title="Export all forensic timeline events and notes for the current transaction as a cryptographically signed audit log"
-                                >
-                                  <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                                  <span>Export Signed Audit Log</span>
-                                </button>
-
-                                <div className="flex flex-col min-w-[220px] sm:min-w-[260px]">
-                                  <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                                    <label
-                                      htmlFor="textarea-notes-tab-quick-flag-internal-note"
-                                      className="text-[8px] font-black uppercase tracking-widest text-rose-200"
-                                    >
-                                      Internal Note (Optional)
-                                    </label>
-                                    <span className="text-[7px] font-mono uppercase text-slate-400">
-                                      Additional Context
-                                    </span>
-                                  </div>
-                                  <textarea
-                                    id="textarea-notes-tab-quick-flag-internal-note"
-                                    data-testid="textarea-notes-tab-quick-flag-internal-note"
-                                    rows={1}
-                                    value={notesCardQuickFlagInternalNote}
-                                    onChange={e => setNotesCardQuickFlagInternalNote(e.target.value)}
-                                    placeholder="Optional internal note: additional context beyond mandatory justification..."
-                                    className="w-full bg-black/70 border border-rose-500/35 focus:border-rose-400 rounded-xl px-2.5 py-1.5 text-[10px] text-white placeholder:text-slate-500 outline-none font-medium resize-y"
-                                  />
-                                </div>
-
-                                <button
-                                  id="btn-notes-tab-quick-flag"
-                                  data-testid="btn-notes-tab-quick-flag"
-                                  type="button"
-                                  onClick={() => {
-                                    setNotesCardQuickFlagError(null);
-                                    setNotesCardAiSuggestionMeta(null);
-                                    setShowNotesCardQuickFlagPrompt(true);
-                                  }}
-                                  disabled={
-                                    quickFlagCommitMap[selectedTx.id]?.phase === 'VERIFYING_AUTH' ||
-                                    quickFlagCommitMap[selectedTx.id]?.phase === 'PERSISTING_FIRESTORE'
-                                  }
-                                  className={`px-4 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-widest flex items-center gap-2 transition-all active:scale-95 shadow-lg disabled:opacity-70 ${
-                                    selectedTx.annotation === 'Confirmed Fraud'
-                                      ? 'bg-rose-600 hover:bg-rose-500 text-white border border-rose-300/50 shadow-rose-500/30'
-                                      : 'bg-rose-500 hover:bg-rose-400 text-white border border-rose-400/40 shadow-rose-500/25'
-                                  }`}
-                                >
-                                  {quickFlagCommitMap[selectedTx.id]?.phase === 'VERIFYING_AUTH' ||
-                                  quickFlagCommitMap[selectedTx.id]?.phase === 'PERSISTING_FIRESTORE' ? (
-                                    <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
-                                  ) : (
-                                    <AlertTriangle className="w-3.5 h-3.5" />
-                                  )}
-                                  <span>
-                                    {quickFlagCommitMap[selectedTx.id]?.phase === 'VERIFYING_AUTH'
-                                      ? 'Verifying Auth...'
-                                      : quickFlagCommitMap[selectedTx.id]?.phase === 'PERSISTING_FIRESTORE'
-                                        ? 'Updating Firestore...'
-                                        : selectedTx.annotation === 'Confirmed Fraud'
-                                          ? 'Quick Flagged (Update Note)'
-                                          : 'Quick Flag'}
-                                  </span>
-                                </button>
-                                {selectedTx.annotation === 'Confirmed Fraud' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setDetailTab('TIMELINE')}
-                                    className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[9px] font-black uppercase tracking-widest text-rose-200 transition-all active:scale-95"
-                                  >
-                                    Timeline →
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-
-                            {signedAuditReceiptsMap[selectedTx.id] && (
-                              <div
-                                id="signed-audit-log-receipt-banner"
-                                data-testid="signed-audit-log-receipt-banner"
-                                className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-1.5 text-[9px] font-mono animate-in fade-in duration-200"
-                              >
-                                <div className="flex items-center justify-between gap-2 flex-wrap">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                    <span className="font-black uppercase text-amber-300">
-                                      SIGNED AUDIT LOG EXPORTED: {signedAuditReceiptsMap[selectedTx.id].certificateId}
-                                    </span>
-                                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-black uppercase text-[8px]">
-                                      HMAC-SHA256 VERIFIED
-                                    </span>
-                                  </div>
-                                  <span className="text-slate-400">
-                                    {signedAuditReceiptsMap[selectedTx.id].timelineEventCount} Timeline Events •{' '}
-                                    {signedAuditReceiptsMap[selectedTx.id].noteSourceCount} Note Sources •{' '}
-                                    {signedAuditReceiptsMap[selectedTx.id].exportedAtTime}
-                                  </span>
-                                </div>
-                                <div className="text-[8px] text-slate-300 break-all">
-                                  <span className="text-slate-500 uppercase mr-1">File:</span>
-                                  <span className="text-white font-bold mr-3">
-                                    {signedAuditReceiptsMap[selectedTx.id].filename}
-                                  </span>
-                                  <span className="text-slate-500 uppercase mr-1">SHA-256:</span>
-                                  <span className="text-emerald-300 mr-3">
-                                    {signedAuditReceiptsMap[selectedTx.id].payloadSha256.slice(0, 32)}...
-                                  </span>
-                                  <span className="text-slate-500 uppercase mr-1">HMAC-SHA256:</span>
-                                  <span className="text-amber-300">
-                                    {signedAuditReceiptsMap[selectedTx.id].hmacSignature.slice(0, 32)}...
-                                  </span>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Immediate Mandatory Justification Prompt Modal for Notes Tab Quick Flag Button */}
-                            {showNotesCardQuickFlagPrompt && typeof document !== 'undefined' && createPortal(
-                              <div
-                                id="notes-tab-quick-flag-modal-backdrop"
-                                data-testid="notes-tab-quick-flag-modal-backdrop"
-                                role="dialog"
-                                aria-modal="true"
-                                aria-labelledby="notes-tab-quick-flag-modal-title"
-                                onClick={e => {
-                                  if (e.target === e.currentTarget) {
-                                    setShowNotesCardQuickFlagPrompt(false);
-                                    setNotesCardQuickFlagError(null);
-                                  }
-                                }}
-                                className="fixed inset-0 z-[140] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-                              >
-                                <form
-                                  id="notes-tab-quick-flag-justification-prompt"
-                                  data-testid="notes-tab-quick-flag-justification-prompt"
-                                  onSubmit={e => {
-                                    e.preventDefault();
-                                    const trimmed = notesCardQuickFlagJustification.trim();
-                                    if (!trimmed) {
-                                      setNotesCardQuickFlagError(
-                                        'Mandatory justification note is required before classifying as Confirmed Fraud.'
-                                      );
-                                      return;
-                                    }
-                                    setNotesCardQuickFlagError(null);
-                                    setShowNotesCardQuickFlagPrompt(false);
-                                    const optionalInternal = notesCardQuickFlagInternalNote.trim();
-                                    setNotesCardQuickFlagJustification('');
-                                    handleQuickFlagConfirmedFraud(selectedTx, trimmed, optionalInternal || undefined);
-                                  }}
-                                  className="w-full max-w-2xl max-h-[90vh] overflow-y-auto custom-scrollbar p-5 rounded-2xl bg-[#110a0e] border border-rose-500/50 shadow-2xl shadow-black/80 space-y-4 animate-in zoom-in-95 duration-200"
-                                >
-                                  <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
-                                    <div className="flex items-start gap-3">
-                                      <div className="p-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 shrink-0 mt-0.5">
-                                        <AlertTriangle className="w-4 h-4" />
-                                      </div>
-                                      <div>
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <h3
-                                            id="notes-tab-quick-flag-modal-title"
-                                            className="text-sm font-bold text-white tracking-tight"
-                                          >
-                                            Confirmed Fraud Justification Prompt
-                                          </h3>
-                                          <span className="px-2 py-0.5 rounded bg-rose-500/25 border border-rose-400/40 text-[10px] font-mono font-semibold text-rose-200">
-                                            Mandatory
-                                          </span>
-                                        </div>
-                                        <p className="text-xs text-slate-300 mt-1">
-                                          Provide a forensic justification note or click <span className="text-violet-300 font-semibold">AI Suggestion</span> to analyze live transaction evidence and generate a professional investigation summary.
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      aria-label="Close justification prompt modal"
-                                      onClick={() => {
-                                        setShowNotesCardQuickFlagPrompt(false);
-                                        setNotesCardQuickFlagError(null);
-                                      }}
-                                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </div>
-
-                                  {/* Current Transaction Evidence Snapshot */}
-                                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
-                                    <div>
-                                      <div className="text-[10px] text-slate-400">Transaction</div>
-                                      <div className="font-mono text-white font-semibold truncate">{selectedTx.id}</div>
-                                    </div>
-                                    <div>
-                                      <div className="text-[10px] text-slate-400">Exposure</div>
-                                      <div className="font-mono tabular-nums text-white font-semibold">
-                                        ${selectedTx.amount.toLocaleString()}
-                                      </div>
-                                    </div>
-                                    <div>
-                                      <div className="text-[10px] text-slate-400">Risk Score</div>
-                                      <div className="font-mono tabular-nums text-rose-400 font-semibold">{selectedTx.score}%</div>
-                                    </div>
-                                    <div>
-                                      <div className="text-[10px] text-slate-400">Merchant</div>
-                                      <div className="text-slate-200 font-medium truncate">{selectedTx.merchant}</div>
-                                    </div>
-                                  </div>
-
-                                  <div className="px-3 py-2 rounded-xl bg-black/60 border border-rose-500/30 text-[11px] font-mono text-rose-300 break-all">
-                                    <span className="text-slate-400 mr-1.5">System Alert Tag:</span>
-                                    SYS_ALERT_CONFIRMED_FRAUD // JUSTIFICATION:{' '}
-                                    {notesCardQuickFlagJustification.trim() || '<enter mandatory justification below>'}
-                                  </div>
-
-                                  {/* AI Suggestion Action Banner */}
-                                  <div className="flex items-center justify-between gap-3 flex-wrap p-3 rounded-xl bg-violet-500/10 border border-violet-500/30">
-                                    <div className="text-xs">
-                                      <div className="font-semibold text-white flex items-center gap-1.5">
-                                        <Sparkles className="w-3.5 h-3.5 text-violet-300" />
-                                        AI Forensic Evidence Synthesis
-                                      </div>
-                                      <p className="text-[11px] text-slate-300 mt-0.5">
-                                        Analyzes score ({selectedTx.score}%), IP/device telemetry, triggered rules, and timeline events.
-                                      </p>
-                                    </div>
-                                    <button
-                                      id="btn-notes-tab-ai-suggest-justification"
-                                      data-testid="btn-notes-tab-ai-suggest-justification"
-                                      type="button"
-                                      disabled={isGeneratingNotesCardAiSuggestion}
-                                      onClick={() => handleTriggerNotesCardAiSuggestion(selectedTx)}
-                                      className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 border border-violet-400/50 text-white text-xs font-semibold flex items-center gap-2 shadow-lg shadow-violet-600/25 transition-colors shrink-0"
-                                      title="Analyze current transaction evidence with AI to generate a pre-written, professional fraud investigation summary"
-                                    >
-                                      {isGeneratingNotesCardAiSuggestion ? (
-                                        <>
-                                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-violet-100" />
-                                          <span>Analyzing Evidence...</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Sparkles className="w-3.5 h-3.5 text-violet-100" />
-                                          <span>
-                                            {notesCardAiSuggestionMeta ? 'Regenerate AI Suggestion' : 'AI Suggestion'}
-                                          </span>
-                                        </>
-                                      )}
-                                    </button>
-                                  </div>
-
-                                  {notesCardAiSuggestionMeta && (
-                                    <div
-                                      id="notes-tab-quick-flag-ai-evidence-signals"
-                                      data-testid="notes-tab-quick-flag-ai-evidence-signals"
-                                      className="p-3 rounded-xl bg-black/50 border border-violet-500/30 space-y-2 animate-in fade-in duration-200"
-                                    >
-                                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                                        <span className="text-[11px] font-semibold text-violet-300 flex items-center gap-1.5">
-                                          <BrainCircuit className="w-3.5 h-3.5 text-violet-400" />
-                                          Evidence Signals Analyzed
-                                        </span>
-                                        <span className="px-2 py-0.5 rounded bg-violet-500/20 border border-violet-400/30 text-[10px] font-mono text-violet-200">
-                                          Gemini Forensic Engine
-                                        </span>
-                                      </div>
-                                      <div className="flex flex-wrap gap-1.5">
-                                        {notesCardAiSuggestionMeta.evidenceSignals.map((sig, i) => (
-                                          <span
-                                            key={i}
-                                            className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-[11px] font-mono text-slate-200"
-                                          >
-                                            {sig}
-                                          </span>
-                                        ))}
-                                      </div>
-                                      {notesCardAiSuggestionMeta.recommendedAction && (
-                                        <div className="text-[11px] text-emerald-300 pt-1 border-t border-white/5">
-                                          <span className="font-semibold text-slate-300 mr-1">Recommended Follow-up:</span>
-                                          {notesCardAiSuggestionMeta.recommendedAction}
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {QUICK_FLAG_JUSTIFICATION_PRESETS.map((preset, idx) => (
-                                      <button
-                                        key={idx}
-                                        type="button"
-                                        onClick={() => {
-                                          setNotesCardQuickFlagJustification(preset);
-                                          setNotesCardQuickFlagError(null);
-                                        }}
-                                        className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-rose-500/20 border border-white/10 hover:border-rose-500/30 text-[11px] text-slate-300 hover:text-rose-100 transition-colors text-left"
-                                      >
-                                        + {preset}
-                                      </button>
-                                    ))}
-                                  </div>
-
-                                  <div className="space-y-1.5">
-                                    <label
-                                      htmlFor="input-notes-tab-quick-flag-justification"
-                                      className="text-xs font-semibold text-rose-200 block"
-                                    >
-                                      Mandatory Justification Summary
-                                    </label>
-                                    <textarea
-                                      id="input-notes-tab-quick-flag-justification"
-                                      data-testid="input-notes-tab-quick-flag-justification"
-                                      rows={3}
-                                      autoFocus
-                                      value={notesCardQuickFlagJustification}
-                                      onChange={e => {
-                                        setNotesCardQuickFlagJustification(e.target.value);
-                                        if (notesCardQuickFlagError && e.target.value.trim()) {
-                                          setNotesCardQuickFlagError(null);
-                                        }
-                                      }}
-                                      placeholder="Enter brief mandatory justification note or click 'AI Suggestion' to analyze transaction evidence..."
-                                      className="w-full bg-black/70 border border-rose-500/40 focus:border-rose-400 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 outline-none leading-relaxed resize-y"
-                                    />
-                                    {notesCardQuickFlagError && (
-                                      <div className="p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
-                                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-                                        <span>{notesCardQuickFlagError}</span>
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div className="space-y-1.5">
-                                    <div className="flex items-center justify-between gap-2">
-                                      <label
-                                        htmlFor="textarea-notes-tab-modal-internal-note"
-                                        className="text-xs font-semibold text-slate-200"
-                                      >
-                                        Internal Note (Optional)
-                                      </label>
-                                      <span className="text-[11px] text-slate-400">
-                                        Additional analyst context beyond mandatory justification
-                                      </span>
-                                    </div>
-                                    <textarea
-                                      id="textarea-notes-tab-modal-internal-note"
-                                      data-testid="textarea-notes-tab-modal-internal-note"
-                                      rows={2}
-                                      value={notesCardQuickFlagInternalNote}
-                                      onChange={e => setNotesCardQuickFlagInternalNote(e.target.value)}
-                                      placeholder="Optional internal note: provide additional investigative context, secondary IOCs, or team handoff notes..."
-                                      className="w-full bg-black/60 border border-white/15 focus:border-emerald-400/60 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-slate-500 outline-none leading-relaxed resize-y"
-                                    />
-                                  </div>
-
-                                  <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setShowNotesCardQuickFlagPrompt(false);
-                                        setNotesCardQuickFlagError(null);
-                                      }}
-                                      className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition-colors"
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      id="btn-confirm-notes-tab-quick-flag-justification"
-                                      data-testid="btn-confirm-notes-tab-quick-flag-justification"
-                                      type="submit"
-                                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-600/25 transition-colors"
-                                    >
-                                      <AlertTriangle className="w-3.5 h-3.5" />
-                                      <span>Confirm & Append to Alert Tag</span>
-                                    </button>
-                                  </div>
-                                </form>
-                              </div>,
-                              document.body
-                            )}
-
-                            {quickFlagCommitMap[selectedTx.id] && (
-                              <div
-                                id="notes-tab-quick-flag-db-audit"
-                                data-testid="notes-tab-quick-flag-db-audit"
-                                className="px-3 py-2 rounded-xl bg-black/50 border border-white/10 flex items-center justify-between gap-2 flex-wrap text-[9px] font-mono"
-                              >
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded font-black uppercase ${
-                                      quickFlagCommitMap[selectedTx.id].isAuthVerified
-                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                    }`}
-                                  >
-                                    {quickFlagCommitMap[selectedTx.id].isAuthVerified
-                                      ? `AUTH VERIFIED: ${quickFlagCommitMap[selectedTx.id].authEmail || quickFlagCommitMap[selectedTx.id].authUid}`
-                                      : 'AUTH CHECK: UNAUTHENTICATED SESSION'}
-                                  </span>
-                                  {quickFlagCommitMap[selectedTx.id].systemAlertTag && (
-                                    <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-200 font-black">
-                                      {quickFlagCommitMap[selectedTx.id].systemAlertTag}
-                                    </span>
-                                  )}
-                                  {quickFlagCommitMap[selectedTx.id].internalNote && (
-                                    <span
-                                      id="notes-tab-quick-flag-committed-internal-note"
-                                      data-testid="notes-tab-quick-flag-committed-internal-note"
-                                      className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 font-bold"
-                                    >
-                                      INTERNAL NOTE: {quickFlagCommitMap[selectedTx.id].internalNote}
-                                    </span>
-                                  )}
-                                  <span className="text-slate-500">•</span>
-                                  {quickFlagCommitMap[selectedTx.id].phase === 'COMMITTED_FIRESTORE' ? (
-                                    <span className="text-emerald-300 font-bold">
-                                      PERMANENTLY RECORDED IN FIRESTORE ({quickFlagCommitMap[selectedTx.id].firestorePath}) @ {quickFlagCommitMap[selectedTx.id].committedAt}
-                                    </span>
-                                  ) : quickFlagCommitMap[selectedTx.id].phase === 'PERSISTING_FIRESTORE' ||
-                                    quickFlagCommitMap[selectedTx.id].phase === 'VERIFYING_AUTH' ? (
-                                    <span className="text-blue-300 font-bold">
-                                      EXECUTING ASYNC FIRESTORE TRANSACTION UPDATE...
-                                    </span>
-                                  ) : quickFlagCommitMap[selectedTx.id].phase === 'FIRESTORE_ERROR' ? (
-                                    <span className="text-rose-300 font-bold">
-                                      FIRESTORE ERROR: {quickFlagCommitMap[selectedTx.id].errorMessage}
-                                    </span>
-                                  ) : (
-                                    <span className="text-amber-300 font-bold">
-                                      QUEUED LOCALLY — AUTHENTICATE TO COMMIT PERMANENTLY TO FIRESTORE
-                                    </span>
-                                  )}
-                                </div>
-
-                                {!quickFlagCommitMap[selectedTx.id].isAuthVerified && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleAuthenticateAndSyncQuickFlag(selectedTx)}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[8px] font-black uppercase tracking-wider transition-all active:scale-95"
-                                  >
-                                    Authenticate & Sync to Firestore
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          <ForensicAnnotationPanel
-                            transactionId={selectedTx.id}
-                            initialNotes={selectedTx.annotationNotes || ''}
-                            onSave={(updatedNotes) => handleUpdateAnnotationNotes(selectedTx.id, updatedNotes, false)}
-                            onAutoSave={(updatedNotes) => handleUpdateAnnotationNotes(selectedTx.id, updatedNotes, true)}
-                            onQuickFlag={(justification, internalNote) => handleQuickFlagConfirmedFraud(selectedTx, justification, internalNote)}
-                            currentAnnotation={selectedTx.annotation}
-                            onViewTimeline={() => setDetailTab('TIMELINE')}
-                            quickFlagCommitState={quickFlagCommitMap[selectedTx.id]}
-                            onAuthenticateAndSyncQuickFlag={() => handleAuthenticateAndSyncQuickFlag(selectedTx)}
-                            onExportSignedAuditLog={() => handleExportSignedAuditLog(selectedTx)}
-                            onGenerateAiJustification={(forceRefresh) => handleGenerateQuickFlagAiJustification(selectedTx, forceRefresh)}
-                            transactionEvidence={{
-                              id: selectedTx.id,
-                              merchant: selectedTx.merchant,
-                              amount: selectedTx.amount,
-                              score: selectedTx.score,
-                              ipAddress: selectedTx.ipAddress,
-                              device: selectedTx.device,
-                              reasons: selectedTx.reasons
-                            }}
-                          />
-                          <SaveInvestigationNotesPanel
-                            transaction={selectedTx}
-                            cases={cases}
-                            currentAnalyst={currentAnalyst}
-                            customEvents={txTimelineEvents[selectedTx.id] || []}
-                            globalNotes={notes}
-                            onSaveAllInvestigationNotes={handleSaveAllInvestigationNotes}
-                            onOpenNotebookModal={() => setShowNotesModal(true)}
-                            onExportSignedAuditLog={() => handleExportSignedAuditLog(selectedTx)}
-                          />
-                        </div>
-                      )}
-                      {detailTab === 'TIMELINE' && (
-                        <ForensicTimelineTab
-                          transaction={selectedTx}
-                          analysis={analysis}
-                          cases={cases}
-                          securityAlerts={securityAlerts}
-                          securityLogs={securityLogs}
-                          currentAnalyst={currentAnalyst}
-                          customEvents={txTimelineEvents[selectedTx.id] || []}
-                          globalNotes={notes}
-                          onAddTimelineEvent={handleAddTimelineEvent}
-                          onSaveAllInvestigationNotes={handleSaveAllInvestigationNotes}
-                          onOpenNotebookModal={() => setShowNotesModal(true)}
-                        />
-                      )}
                       {detailTab === 'INTELLIGENCE' && (
                         <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
-                          {/* GNN Multi-Hop Fraud Ring Contagion Card for Selected Transaction */}
-                          {(() => {
-                            const gnnSnapshot = runGnnFraudRingDetection(transactions, 'GNN_GRAPHSAGE');
-                            const matchedRing =
-                              gnnSnapshot.rings.find(
-                                r =>
-                                  r.linkedTransactionIds.includes(selectedTx.id) ||
-                                  (selectedTx.accountNumber && r.linkedAccountIds.includes(selectedTx.accountNumber))
-                              ) || gnnSnapshot.rings[0];
-                            if (!matchedRing) return null;
-                            return (
-                              <div
-                                id="inspector-gnn-ring-card"
-                                data-testid="inspector-gnn-ring-card"
-                                className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-black/40 to-pink-500/10 border border-emerald-500/30 space-y-3"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
-                                    <BrainCircuit className="w-3.5 h-3.5" />
-                                    GNN Fraud Ring Contagion
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[9px] font-mono font-black">
-                                    {matchedRing.id} • {matchedRing.gnnConfidence}%
-                                  </span>
-                                </div>
-                                <div className="text-xs font-bold text-white">{matchedRing.codename}</div>
-                                <p className="text-[11px] text-slate-300 leading-relaxed">
-                                  Linked to <strong className="text-pink-300">{matchedRing.accountCount} seemingly unrelated accounts</strong> sharing fingerprint{' '}
-                                  <span className="font-mono text-teal-300">{matchedRing.sharedDevices[0]}</span>, IP subnet{' '}
-                                  <span className="font-mono text-blue-300">{matchedRing.sharedIpSubnets[0]}</span>, and drop address{' '}
-                                  <span className="font-mono text-amber-300">{matchedRing.sharedShippingAddresses[0]}</span>.
-                                </p>
-                                <button
-                                  type="button"
-                                  onClick={() => setCurrentView('GNN_FRAUD_RINGS')}
-                                  className="w-full py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500/40 font-black uppercase text-[10px] tracking-widest transition-all"
-                                >
-                                  Inspect Full GNN Bipartite Ring Topology →
-                                </button>
-                              </div>
-                            );
-                          })()}
-
                           <div className="bg-blue-500/10 border border-blue-500/20 p-4 rounded-xl">
                             <h4 className="text-[10px] font-black text-blue-400 uppercase tracking-widest flex items-center gap-2 mb-2"><Globe className="w-3.5 h-3.5" /> Entity Intelligence</h4>
                             <p className="text-xs text-blue-100 mb-4 leading-relaxed">Analyze history and reputation of {selectedTx.activityType === 'login' ? 'Auth Node' : 'Merchant Entity'}.</p>
@@ -7713,30 +4782,12 @@ const App: React.FC = () => {
                           </div>
                         </div>
                       )}
-                      {detailTab !== 'TIMELINE' && detailTab !== 'OVERVIEW' && detailTab !== 'NOTES' && (
-                        <div className="pt-4 border-t border-white/10 mt-4">
-                          <SaveInvestigationNotesPanel
-                            transaction={selectedTx}
-                            cases={cases}
-                            currentAnalyst={currentAnalyst}
-                            customEvents={txTimelineEvents[selectedTx.id] || []}
-                            globalNotes={notes}
-                            onSaveAllInvestigationNotes={handleSaveAllInvestigationNotes}
-                            onOpenNotebookModal={() => setShowNotesModal(true)}
-                          />
-                        </div>
-                      )}
                       <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/10 mt-4">
                         <button 
                           disabled={currentAnalyst.role === 'auditor'}
                           onClick={async () => {
                             addLog(`MANUAL OVERRIDE: APPROVED ${selectedTx.id}`);
-                            const res = await triggerN8nWorkflow(selectedTx, 'APPROVE', currentAnalyst.name);
-                            if (res.success) {
-                              addLog(`AUTOMATION: ${res.message}`);
-                            } else {
-                              addLog(`AUTOMATION FAILED: ${res.message}`);
-                            }
+                            await triggerN8nWorkflow(selectedTx, 'APPROVE', currentAnalyst.name);
                             setSelectedTx(null);
                           }} 
                           className="flex items-center justify-center gap-2 py-3 bg-emerald-500 text-black font-black uppercase text-[10px] rounded-xl active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
@@ -7747,12 +4798,7 @@ const App: React.FC = () => {
                           disabled={currentAnalyst.role === 'auditor'}
                           onClick={async () => {
                             addLog(`INTERDICTION: BLOCKED ${selectedTx.id}`);
-                            const res = await triggerN8nWorkflow(selectedTx, 'BLOCK', currentAnalyst.name);
-                            if (res.success) {
-                              addLog(`AUTOMATION: ${res.message}`);
-                            } else {
-                              addLog(`AUTOMATION FAILED: ${res.message}`);
-                            }
+                            await triggerN8nWorkflow(selectedTx, 'BLOCK', currentAnalyst.name);
                             setSelectedTx(null);
                           }} 
                           className="flex items-center justify-center gap-2 py-3 bg-rose-600 text-white font-black uppercase text-[10px] rounded-xl active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
@@ -7779,471 +4825,15 @@ const App: React.FC = () => {
               </div>
             </div>
           </div>
-
-          {/* Centered Unified Activity Ledger Table for High Visibility & Comprehensive Analysis */}
-          <div className="col-span-12 w-full mx-auto mt-4" id="unified-activity-ledger-section">
-            <section className="bg-white/5 border border-white/5 rounded-3xl overflow-hidden shadow-2xl w-full mx-auto">
-              <div className="p-4 sm:p-5 border-b border-white/5 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <Database className="w-4 h-4 text-emerald-500" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-black uppercase tracking-widest text-white">Unified Activity Ledger</h2>
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300 text-[10px] font-mono font-bold">
-                        {processedTransactions.length} Total Events
-                      </span>
-                    </div>
-                    <p className="text-[9px] text-slate-500 font-mono uppercase tracking-wider">
-                      Centered forensic telemetry & recurring transaction ledger
-                    </p>
-                  </div>
-                  {ledgerGroupBy !== 'none' && (
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[9px] font-mono font-bold flex items-center gap-1.5">
-                      <Layers className="w-3 h-3" />
-                      <span>Grouped by {ledgerGroupBy === 'merchant' ? 'Merchant' : ledgerGroupBy === 'accountNumber' ? 'Account Number' : ledgerGroupBy === 'activityType' ? 'Activity Type' : 'Status'} ({groupedLedgerData.length} groups)</span>
-                    </span>
-                  )}
-                  {selectedTx && (
-                    <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold animate-in fade-in">
-                      <BrainCircuit className="w-3.5 h-3.5" />
-                      <span>Inspecting: <strong className="text-white">{selectedTx.merchant}</strong> (${selectedTx.amount.toLocaleString()})</span>
-                      <button 
-                        type="button"
-                        onClick={() => {
-                          document.getElementById('forensic-inspector-panel')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="text-[9px] underline uppercase font-black text-emerald-300 hover:text-white ml-1"
-                      >
-                        View AI Scan
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center flex-wrap gap-2.5">
-                  {/* Inline search for centered ledger */}
-                  <div className="relative min-w-[200px] max-w-xs">
-                    <SearchIcon className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                    <input
-                      type="text"
-                      placeholder="Search ledger (entity, ID, card, IP)..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl pl-8 pr-7 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-emerald-500/50 transition-colors"
-                    />
-                    {searchTerm && (
-                      <button
-                        onClick={() => setSearchTerm('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
-                        title="Clear search"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Group By selector dropdown */}
-                  <div className="relative" ref={groupByDropdownRef}>
-                    <button
-                      id="btn-ledger-group-by"
-                      data-testid="btn-ledger-group-by"
-                      onClick={() => setIsGroupByDropdownOpen(!isGroupByDropdownOpen)}
-                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${
-                        ledgerGroupBy !== 'none'
-                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 shadow-lg shadow-emerald-500/10'
-                          : 'bg-white/5 border-white/10 text-slate-400 hover:text-white hover:border-white/20'
-                      }`}
-                      title="Group transactions by shared metadata to visualize recurring activity"
-                    >
-                      <Layers className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Group By: {ledgerGroupBy === 'none' ? 'None' : ledgerGroupBy === 'merchant' ? 'Merchant' : ledgerGroupBy === 'accountNumber' ? 'Account Number' : ledgerGroupBy === 'activityType' ? 'Activity Type' : 'Status'}</span>
-                      <ChevronDownIcon className={`w-3 h-3 transition-transform ${isGroupByDropdownOpen ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {isGroupByDropdownOpen && (
-                      <div className="absolute right-0 top-full mt-2 w-64 bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl z-30 py-2 animate-in fade-in zoom-in-95 duration-100 origin-top-right">
-                        <div className="px-4 py-2 border-b border-white/5 mb-1 flex items-center justify-between">
-                          <span className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Group Ledger Records</span>
-                          {ledgerGroupBy !== 'none' && (
-                            <button
-                              onClick={() => {
-                                setLedgerGroupBy('none');
-                                setCollapsedGroupKeys({});
-                                setIsGroupByDropdownOpen(false);
-                                addLog('LEDGER_GROUP: Reset grouping to flat ledger view.');
-                              }}
-                              className="text-[8px] font-black uppercase text-rose-400 hover:text-rose-300 transition-colors"
-                            >
-                              Reset
-                            </button>
-                          )}
-                        </div>
-                        
-                        <button
-                          onClick={() => {
-                            setLedgerGroupBy('none');
-                            setCollapsedGroupKeys({});
-                            setIsGroupByDropdownOpen(false);
-                            addLog('LEDGER_GROUP: Grouping disabled (flat list).');
-                          }}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group ${ledgerGroupBy === 'none' ? 'bg-white/[0.04]' : ''}`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Grid3X3 className="w-3.5 h-3.5 text-slate-400" />
-                            <span className={`text-[10px] font-bold ${ledgerGroupBy === 'none' ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white'}`}>
-                              None (Flat Ledger)
-                            </span>
-                          </div>
-                          {ledgerGroupBy === 'none' && <Check className="w-3 h-3 text-emerald-400" />}
-                        </button>
-
-                        <button
-                          id="opt-group-merchant"
-                          data-testid="opt-group-merchant"
-                          onClick={() => {
-                            setLedgerGroupBy('merchant');
-                            setCollapsedGroupKeys({});
-                            setIsGroupByDropdownOpen(false);
-                            addLog('LEDGER_GROUP: Grouped transactions by Merchant to visualize recurring merchant activities.');
-                          }}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group ${ledgerGroupBy === 'merchant' ? 'bg-white/[0.04]' : ''}`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Store className="w-3.5 h-3.5 text-emerald-400" />
-                            <div className="text-left">
-                              <div className={`text-[10px] font-bold ${ledgerGroupBy === 'merchant' ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white'}`}>
-                                Merchant
-                              </div>
-                              <div className="text-[8px] text-slate-500 font-mono">Shared entity & vendor frequency</div>
-                            </div>
-                          </div>
-                          {ledgerGroupBy === 'merchant' && <Check className="w-3 h-3 text-emerald-400" />}
-                        </button>
-
-                        <button
-                          id="opt-group-account-number"
-                          data-testid="opt-group-account-number"
-                          onClick={() => {
-                            setLedgerGroupBy('accountNumber');
-                            setCollapsedGroupKeys({});
-                            setIsGroupByDropdownOpen(false);
-                            addLog('LEDGER_GROUP: Grouped transactions by Account Number to visualize recurring cardholder activities.');
-                          }}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group ${ledgerGroupBy === 'accountNumber' ? 'bg-white/[0.04]' : ''}`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <CreditCard className="w-3.5 h-3.5 text-blue-400" />
-                            <div className="text-left">
-                              <div className={`text-[10px] font-bold ${ledgerGroupBy === 'accountNumber' ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white'}`}>
-                                Account Number
-                              </div>
-                              <div className="text-[8px] text-slate-500 font-mono">Shared card / account metadata</div>
-                            </div>
-                          </div>
-                          {ledgerGroupBy === 'accountNumber' && <Check className="w-3 h-3 text-emerald-400" />}
-                        </button>
-
-                        <button
-                          id="opt-group-activity-type"
-                          data-testid="opt-group-activity-type"
-                          onClick={() => {
-                            setLedgerGroupBy('activityType');
-                            setCollapsedGroupKeys({});
-                            setIsGroupByDropdownOpen(false);
-                            addLog('LEDGER_GROUP: Grouped transactions by Activity Type (Financial vs Auth).');
-                          }}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group ${ledgerGroupBy === 'activityType' ? 'bg-white/[0.04]' : ''}`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Activity className="w-3.5 h-3.5 text-purple-400" />
-                            <div className="text-left">
-                              <div className={`text-[10px] font-bold ${ledgerGroupBy === 'activityType' ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white'}`}>
-                                Activity Type
-                              </div>
-                              <div className="text-[8px] text-slate-500 font-mono">Transaction vs Auth Login</div>
-                            </div>
-                          </div>
-                          {ledgerGroupBy === 'activityType' && <Check className="w-3 h-3 text-emerald-400" />}
-                        </button>
-
-                        <button
-                          id="opt-group-status"
-                          data-testid="opt-group-status"
-                          onClick={() => {
-                            setLedgerGroupBy('status');
-                            setCollapsedGroupKeys({});
-                            setIsGroupByDropdownOpen(false);
-                            addLog('LEDGER_GROUP: Grouped transactions by Disposition Status.');
-                          }}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group ${ledgerGroupBy === 'status' ? 'bg-white/[0.04]' : ''}`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
-                            <div className="text-left">
-                              <div className={`text-[10px] font-bold ${ledgerGroupBy === 'status' ? 'text-emerald-400' : 'text-slate-300 group-hover:text-white'}`}>
-                                Status / Disposition
-                              </div>
-                              <div className="text-[8px] text-slate-500 font-mono">Approved, Flagged, Blocked</div>
-                            </div>
-                          </div>
-                          {ledgerGroupBy === 'status' && <Check className="w-3 h-3 text-emerald-400" />}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Expand / Collapse All buttons when grouped */}
-                  {ledgerGroupBy !== 'none' && (
-                    <div className="flex items-center gap-1 bg-white/5 border border-white/10 rounded-xl p-0.5">
-                      <button
-                        id="btn-ledger-expand-all"
-                        data-testid="btn-ledger-expand-all"
-                        onClick={expandAllGroups}
-                        className="px-2.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/10 transition-all flex items-center gap-1"
-                        title="Expand all grouped sections"
-                      >
-                        <ChevronDown className="w-3 h-3 text-emerald-400" />
-                        <span>Expand All</span>
-                      </button>
-                      <div className="w-px h-3 bg-white/10" />
-                      <button
-                        id="btn-ledger-collapse-all"
-                        data-testid="btn-ledger-collapse-all"
-                        onClick={collapseAllGroups}
-                        className="px-2.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/10 transition-all flex items-center gap-1"
-                        title="Collapse all grouped sections"
-                      >
-                        <ChevronUp className="w-3 h-3 text-amber-400" />
-                        <span>Collapse All</span>
-                      </button>
-                    </div>
-                  )}
-
-                  <button 
-                    onClick={() => setHideClosed(!hideClosed)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${hideClosed ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
-                    title={hideClosed ? "Showing Active Only" : "Showing All Activities"}
-                  >
-                    {hideClosed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    {hideClosed ? 'Active Only' : 'All Activities'}
-                  </button>
-                  <div className="relative" ref={typeDropdownRef}>
-                    <button 
-                      onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all text-[10px] font-black uppercase tracking-widest active:scale-95 ${selectedTypes.length > 0 ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'}`}
-                    >
-                      <Filter className="w-3.5 h-3.5" />
-                      {selectedTypes.length === 0 ? 'All Types' : `${selectedTypes.length} Active`}
-                      <ChevronDownIcon className={`w-3 h-3 transition-transform ${isTypeDropdownOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    
-                    {isTypeDropdownOpen && (
-                      <div className="absolute right-0 top-full mt-2 w-56 bg-[#0f172a] border border-white/10 rounded-2xl shadow-2xl z-20 py-2 animate-in fade-in zoom-in-95 duration-100 origin-top-right">
-                        <div className="px-4 py-2 border-b border-white/5 mb-1 flex items-center justify-between">
-                          <span className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Filter Activity</span>
-                          <button 
-                            onClick={() => setSelectedTypes([])}
-                            className="text-[8px] font-black uppercase text-emerald-500 hover:text-emerald-400"
-                          >
-                            Reset
-                          </button>
-                        </div>
-                        <button 
-                          onClick={() => setSelectedTypes([])}
-                          className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group border-b border-white/5 mb-1`}
-                        >
-                          <span className={`text-[10px] font-bold ${selectedTypes.length === 0 ? 'text-emerald-400' : 'text-slate-400 group-hover:text-white'}`}>
-                            All Types
-                          </span>
-                          {selectedTypes.length === 0 && <Check className="w-3 h-3 text-emerald-500" />}
-                        </button>
-                        {[...TRANSACTION_TYPES, 'Logins'].map(type => {
-                          const isSelected = selectedTypes.includes(type);
-                          return (
-                            <button 
-                              key={type} 
-                              onClick={() => toggleTypeSelection(type)}
-                              className={`w-full px-4 py-2.5 flex items-center justify-between hover:bg-white/5 transition-colors group`}
-                            >
-                              <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-400' : 'text-slate-400 group-hover:text-white'}`}>
-                                {type}
-                              </span>
-                              {isSelected && <Check className="w-3 h-3 text-emerald-500" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  <button 
-                    id="btn-ledger-export-pdf"
-                    data-testid="btn-ledger-export-pdf"
-                    onClick={handleExportLedgerPdf} 
-                    disabled={isGeneratingLedgerPdf || processedTransactions.length === 0}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 ${
-                      isGeneratingLedgerPdf
-                        ? 'bg-rose-500/20 border-rose-500/30 text-rose-300 cursor-not-allowed'
-                        : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border-rose-500/30 hover:border-rose-500/50 shadow-sm shadow-rose-500/10'
-                    }`}
-                    title="Export Full Forensic Report using current filters and AI forensic analysis summaries as PDF"
-                  >
-                    {isGeneratingLedgerPdf ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-rose-400" />
-                    ) : (
-                      <FileText className="w-3.5 h-3.5 text-rose-400" />
-                    )}
-                    <span>{isGeneratingLedgerPdf ? 'Generating PDF...' : 'Export as PDF'}</span>
-                  </button>
-
-                  <button 
-                    onClick={downloadCSVReport} 
-                    disabled={isExporting}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 ${isExporting ? 'bg-white/5 border-white/10 text-slate-500 cursor-not-allowed' : 'bg-emerald-500/10 hover:bg-emerald-500 hover:text-black border-emerald-500/20'}`}
-                  >
-                    {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                    {isExporting ? 'Processing...' : 'Export All'}
-                  </button>
-                  {selectedTxIds.size > 0 && (
-                    <div className="flex items-center gap-2 animate-in slide-in-from-right-2">
-                      <button 
-                        onClick={exportSelectedToCSV} 
-                        disabled={isExporting}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 ${isExporting ? 'bg-white/5 border-white/10 text-slate-500 cursor-not-allowed' : 'bg-blue-500 text-white border-blue-400/20'}`}
-                      >
-                        {isExporting ? <RefreshCcw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                        {isExporting ? 'Processing...' : `Export Selected (${selectedTxIds.size})`}
-                      </button>
-                      <button 
-                        onClick={() => {
-                          setSelectedTxIds(new Set());
-                          addLog('Forensic selection cleared.');
-                        }}
-                        className="p-2 rounded-xl bg-white/5 border border-white/10 text-slate-500 hover:text-white hover:bg-rose-500/20 hover:border-rose-500/30 transition-all"
-                        title="Clear Selection"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="overflow-x-auto max-h-[650px] overflow-y-auto custom-scrollbar">
-                <table className="w-full text-left">
-                  <thead className="text-[10px] uppercase text-slate-500 tracking-wider font-bold bg-black/20 sticky top-0 z-10">
-                    <tr>
-                      <th className="px-6 py-4 w-10">
-                        <button 
-                          onClick={toggleAllSelection}
-                          className={`w-4 h-4 rounded border transition-all flex items-center justify-center ${selectedTxIds.size === processedTransactions.length && processedTransactions.length > 0 ? 'bg-emerald-500 border-emerald-500 text-black' : 'bg-white/5 border-white/10 hover:border-white/30'}`}
-                        >
-                          {selectedTxIds.size === processedTransactions.length && processedTransactions.length > 0 && <Check className="w-3 h-3" />}
-                        </button>
-                      </th>
-                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group relative" onClick={() => handleSort('location')}>
-                        <div className="flex items-center gap-2">
-                          Subject / Entity 
-                          <SortIndicator active={sortConfig.key === 'location'} direction={sortConfig.direction} />
-                          <Info className="w-3 h-3 text-slate-500 opacity-60 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                        {/* Tooltip */}
-                        <div className="absolute left-6 top-full mt-1 hidden group-hover:block z-50 w-72 p-3 bg-black/95 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md text-left pointer-events-none transition-all duration-200 animate-in fade-in slide-in-from-top-1">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
-                            <Info className="w-3.5 h-3.5 text-emerald-400" /> Subject & Entity Vector
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-medium normal-case tracking-normal leading-relaxed">
-                            Identifies the core actors of the event. Tracks entity identity (Merchant Name), unique trace identifiers (User ID & Event ID), activity class (Transaction or Auth Login), client geolocation, and account age (critical for identifying synthetic accounts and new-account fraud patterns).
-                          </div>
-                        </div>
-                      </th>
-                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group relative" onClick={() => handleSort('amount')}>
-                        <div className="flex items-center gap-2">
-                          Financials 
-                          <SortIndicator active={sortConfig.key === 'amount'} direction={sortConfig.direction} />
-                          <Info className="w-3 h-3 text-slate-500 opacity-60 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                        {/* Tooltip */}
-                        <div className="absolute left-6 top-full mt-1 hidden group-hover:block z-50 w-72 p-3 bg-black/95 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md text-left pointer-events-none transition-all duration-200 animate-in fade-in slide-in-from-top-1">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
-                            <Info className="w-3.5 h-3.5 text-emerald-400" /> Financial Metric & Auth Spec
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-medium normal-case tracking-normal leading-relaxed">
-                            Represents the financial exposure of the transaction or metadata of authentication events. Displays transaction value and credit/debit instrument, or IP address with radial GPS accuracy (in km) for auth requests.
-                          </div>
-                        </div>
-                      </th>
-                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group relative" onClick={() => handleSort('score')}>
-                        <div className="flex items-center gap-2">
-                          Risk Vector 
-                          <SortIndicator active={sortConfig.key === 'score'} direction={sortConfig.direction} />
-                          <Info className="w-3 h-3 text-slate-500 opacity-60 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                        {/* Tooltip */}
-                        <div className="absolute left-6 top-full mt-1 hidden group-hover:block z-50 w-72 p-3 bg-black/95 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md text-left pointer-events-none transition-all duration-200 animate-in fade-in slide-in-from-top-1">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
-                            <Info className="w-3.5 h-3.5 text-emerald-400" /> AI Threat Index Score
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-medium normal-case tracking-normal leading-relaxed">
-                            Calculated composite risk intensity (0-100%) determined by the neural layer. Combines behavioral risk components (skimming threat indicators, abnormal after-hours velocities, and compromised authentication signals).
-                          </div>
-                        </div>
-                      </th>
-                      <th className="px-6 py-4 cursor-pointer hover:bg-white/5 transition-colors group relative" onClick={() => handleSort('timestamp')}>
-                        <div className="flex items-center gap-2">
-                          Temporal 
-                          <SortIndicator active={sortConfig.key === 'timestamp'} direction={sortConfig.direction} />
-                          <Info className="w-3 h-3 text-slate-500 opacity-60 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                        {/* Tooltip */}
-                        <div className="absolute right-6 top-full mt-1 hidden group-hover:block z-50 w-72 p-3 bg-black/95 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md text-left pointer-events-none transition-all duration-200 animate-in fade-in slide-in-from-top-1">
-                          <div className="text-[10px] font-black uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1.5">
-                            <Info className="w-3.5 h-3.5 text-emerald-400" /> Temporal Stamp & Clock State
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-medium normal-case tracking-normal leading-relaxed">
-                            The precise timestamp of the transaction normalized to system standard. Essential for chronological order reconstruction and identifying velocity anomalies within specific time windows.
-                          </div>
-                        </div>
-                      </th>
-                      <th className="px-6 py-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {processedTransactions.length > 0 ? (
-                      ledgerGroupBy === 'none' ? (
-                        processedTransactions.map(tx => renderTransactionRow(tx, false))
-                      ) : (
-                        groupedLedgerData.map(group => {
-                          const isCollapsed = !!collapsedGroupKeys[group.key];
-                          return (
-                            <React.Fragment key={group.key}>
-                              {renderGroupHeaderRow(group)}
-                              {!isCollapsed && group.transactions.map(tx => renderTransactionRow(tx, true))}
-                            </React.Fragment>
-                          );
-                        })
-                      )
-                    ) : (
-                      <tr><td colSpan={6} className="py-20 text-center"><div className="flex flex-col items-center justify-center text-slate-600 gap-4"><SearchIcon className="w-12 h-12 opacity-10" /><div className="text-xs font-black uppercase tracking-widest">No matching results</div></div></td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </div>
         </main>
       ) : currentView === 'ANALYST_DASHBOARD' ? (
         <AnalystDashboardPage 
           currentAnalyst={currentAnalyst} 
-          analysts={AUTHORIZED_OPERATORS}
           stats={stats} 
           transactions={transactions} 
           onAnalyze={handleAnalyze} 
           hideClosed={hideClosed} 
           onToggleHideClosed={() => setHideClosed(!hideClosed)}
-          onNavigateToView={(v) => setCurrentView(v as View)}
-          onAddLog={addLog}
-          onAddSecurityLog={addSecurityLog}
         />
       ) : currentView === 'REPORTING' ? (
         <ReportingPage 
@@ -8255,16 +4845,14 @@ const App: React.FC = () => {
       ) : currentView === 'ANNOTATIONS' ? (
         <AnnotationRepository 
           transactions={transactions} 
-          currentAnalyst={currentAnalyst}
+          isExporting={isExporting}
+          onExport={exportTransactionsToCSV}
           onViewDetails={(tx) => {
             setSelectedTx(tx);
             setCurrentView('FORENSICS');
           }}
-          onProposeTag={() => setIsProposeTagOpen(true)}
-          onAddEvidence={handleAddEvidenceToVault}
-          onImportEvidenceBatch={handleImportEvidenceBatch}
-          onAddSecurityLog={addSecurityLog}
-          onAddLog={addLog}
+          hideClosed={hideClosed}
+          onToggleHideClosed={() => setHideClosed(!hideClosed)}
         />
       ) : currentView === 'CASES' && currentAnalyst ? (
         <CaseManagementPage 
@@ -8278,8 +4866,6 @@ const App: React.FC = () => {
             setSelectedTx(tx);
             setCurrentView('FORENSICS');
           }}
-          onRunAIReasoning={handleRunAIReasoning}
-          onAddNote={handleAddCaseNote}
         />
       ) : currentView === 'COMPLIANCE' ? (
         <ComplianceDashboard 
@@ -8287,615 +4873,247 @@ const App: React.FC = () => {
           dsrRequests={dsrRequests} 
           onProcessDSR={handleProcessDSR} 
         />
-      ) : currentView === 'API_REGISTRY' ? (
-        <ApiRegistryDashboard endpoints={apiRegistry} />
-      ) : currentView === 'SECURITY_HEALTH' ? (
-        <SecurityHealthView 
-          logs={securityLogs}
-          modelHealth={modelHealth}
-          guardrailTriggers={guardrailTriggers}
-          integrityAlerts={integrityAlerts}
-          isIntegrityCheckRunning={isIntegrityCheckRunning}
-          onRunIntegrityCheck={async () => {
-            setIsIntegrityCheckRunning(true);
-            addLog('INTEGRITY: Initiating full system scan...');
-            await new Promise(r => setTimeout(r, 2000));
-            
-            const newAlerts = [];
-            if (guardrailTriggers > 5) newAlerts.push('High frequency of guardrail triggers detected.');
-            if (modelHealth !== 'Optimal') newAlerts.push('Model health is currently degraded.');
-            
-            setIntegrityAlerts(newAlerts);
-            setIsIntegrityCheckRunning(false);
-            addLog('INTEGRITY: Scan complete. System verified.');
-            addSecurityLog('INTEGRITY_SCAN', 'INFO', 'Manual integrity scan completed.');
-          }}
-        />
-      ) : currentView === 'MALWARE_DEFENSE' ? (
-        <MalwareDefenseView 
-           events={malwareEvents}
-           onScan={handleMalwareScan}
-           isScanning={isScanningMalware}
-           onRemove={handleRemoveMalware}
-           avConfig={avConfig}
-           onToggleConfig={toggleAvConfig}
-           onOpenSandbox={() => setIsSandboxShellOpen(true)}
-        />
+      ) : currentView === 'SIEM' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <SiemCenterView
+            siemIndex={siemSearchIndex}
+            allEvents={siemEvents}
+            rules={siemRules}
+            incidents={siemIncidents}
+            initialQuery={siemPivotQuery}
+            onToggleRule={(ruleId) =>
+              setSiemRules((prev) =>
+                prev.map((r) => (r.id === ruleId ? { ...r, enabled: !r.enabled } : r))
+              )
+            }
+            onRunAttackDrill={handleRunSiemAttackDrill}
+            onEscalateIncident={handleEscalateSiemIncident}
+            onContainIncident={handleContainSiemIncident}
+            onInspectTransaction={(txId) => {
+              const found = transactions.find((t) => t.id === txId);
+              if (found) {
+                setSelectedTx(found);
+                setCurrentView('FORENSICS');
+              }
+            }}
+            onBlockIpFromSiem={handleBlockIpFromSiem}
+            onDeployIdsDropFromSiem={handleDeployIdsDropFromSiem}
+          />
+        </main>
+      ) : currentView === 'MALWARE' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <MalwareDefenseView
+            alerts={malwareAlerts}
+            onUpdateStatus={(id, status) => {
+              setMalwareAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+              addSecurityLog('MALWARE_STATE_UPDATED', 'WARNING', `Malware alert ${id} marked ${status}`);
+            }}
+            onSimulateDetection={() => {
+              const id = `MAL-${Date.now().toString().slice(-4)}`;
+              setMalwareAlerts((prev) => [
+                {
+                  id,
+                  timestamp: Date.now(),
+                  endpoint: 'POS-GATEWAY-07',
+                  processName: 'ram_scraper.elf',
+                  signature: 'CardScraper.MemoryDumper.X',
+                  hash: 'd41d8cd98f00b204e9800998ecf8427e12a98bc7612398ab4598de12300912fa',
+                  severity: 'CRITICAL',
+                  actor: 'USR-8821',
+                  ipAddress: '185.220.101.4',
+                  status: 'Active',
+                  mitreId: 'T1003',
+                },
+                ...prev,
+              ]);
+              addSecurityLog('MALWARE_DETECTION', 'CRITICAL', `New malware detection ${id} on POS-GATEWAY-07`);
+            }}
+          />
+        </main>
       ) : currentView === 'IDS_IPS' ? (
-        <IdsIpsView 
-           events={intrusionEvents}
-           rules={idsRules}
-           onSimulate={handleSimulateIntrusion}
-           isSimulating={isSimulatingIntrusion}
-           onRemoveAll={handleClearIntrusionEvents}
-        />
-      ) : currentView === 'DLP_MONITOR' ? (
-        <DlpMonitorDashboard 
-          events={dlpEvents} 
-          onSimulate={handleSimulateDlp} 
-          onOpenDesigner={() => setIsPolicyDesignerOpen(true)} 
-        />
+        <main className="max-w-[1600px] mx-auto p-6">
+          <IdsIpsView
+            events={idsEvents}
+            onDeployRule={(id, action) => {
+              setIdsEvents((prev) => prev.map((e) => (e.id === id ? { ...e, action } : e)));
+              addSecurityLog('IDS_RULE_ENFORCED', 'WARNING', `IDS event ${id} switched to ${action}`);
+            }}
+            onSimulateIntrusion={() => {
+              const id = `IDS-${Date.now().toString().slice(-4)}`;
+              setIdsEvents((prev) => [
+                {
+                  id,
+                  timestamp: Date.now(),
+                  signatureId: 'SID-2049981',
+                  signatureName: 'ET EXPLOIT Credential Replay & TLS JA4 Anomaly',
+                  protocol: 'HTTPS',
+                  sourceIp: '185.220.101.4',
+                  destHost: 'auth-edge.define-aplus.internal',
+                  port: 443,
+                  severity: 'CRITICAL',
+                  action: 'Alert',
+                  actor: 'USR-8821',
+                  mitreId: 'T1078',
+                },
+                ...prev,
+              ]);
+              addSecurityLog('IDS_INTRUSION_TRIGGERED', 'CRITICAL', `Simulated IDS intrusion ${id} from 185.220.101.4`);
+            }}
+          />
+        </main>
+      ) : currentView === 'DLP' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <DlpMonitorDashboard
+            incidents={dlpIncidents}
+            onEnforceAction={(id, action) => {
+              setDlpIncidents((prev) => prev.map((d) => (d.id === id ? { ...d, action } : d)));
+              addSecurityLog('DLP_ACTION_ENFORCED', 'WARNING', `DLP incident ${id} set to ${action}`);
+            }}
+            onSimulateExfil={() => {
+              const id = `DLP-${Date.now().toString().slice(-4)}`;
+              setDlpIncidents((prev) => [
+                {
+                  id,
+                  timestamp: Date.now(),
+                  policyName: 'Real-Time PCI Cardholder Dump Prevention',
+                  dataClass: 'PAN/PCI',
+                  channel: 'HTTPS Egress',
+                  actor: 'USR-8821',
+                  ipAddress: '185.220.101.4',
+                  recordCount: 8420,
+                  severity: 'CRITICAL',
+                  action: 'Investigating',
+                },
+                ...prev,
+              ]);
+              addSecurityLog('DLP_EXFIL_PROBE', 'CRITICAL', `DLP policy triggered on 8,420 PAN records (${id})`);
+            }}
+          />
+        </main>
       ) : currentView === 'UEBA' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <UebaDashboard 
-            profiles={uebaProfiles} 
-            anomalies={uebaAnomalies} 
-            stats={uebaStats} 
+        <main className="max-w-[1600px] mx-auto p-6">
+          <UebaDashboard
+            entities={uebaEntities}
+            onUpdateEntityStatus={(id, status) => {
+              setUebaEntities((prev) => prev.map((u) => (u.id === id ? { ...u, status } : u)));
+              addSecurityLog('UEBA_CONTROL_APPLIED', 'WARNING', `UEBA entity ${id} set to ${status}`);
+            }}
           />
         </main>
       ) : currentView === 'THREAT_INTEL' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500 h-[calc(100vh-120px)]">
-            <ThreatIntelView 
-              actors={threatActors} 
-              onRemoveActor={handleRemoveThreatActor} 
-              onBlockActor={handleBlockThreatActor} 
-              onHardenActor={handleHardenActor} 
-              onBlockAll={handleBlockAllThreats}
-              onOpenThreatHunting={() => setCurrentView('THREAT_HUNTING')}
-            />
-        </main>
-      ) : currentView === 'THREAT_HUNTING' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <ThreatHuntingContainmentView
-            transactions={transactions}
-            threatActors={threatActors}
-            intrusionEvents={intrusionEvents}
-            malwareEvents={malwareEvents}
-            uebaAnomalies={uebaAnomalies}
-            dlpEvents={dlpEvents}
-            analystId={currentAnalyst?.id}
-            onApplyContainment={({ updatedTransactions, newIdsRules, newIncidentCase, blockedActorIds, executionRecord, finding }) => {
-              const updatedById = new Map<string, Transaction>(
-                updatedTransactions.map((tx): [string, Transaction] => [tx.id, tx])
-              );
-              setTransactions(prev => prev.map(tx => updatedById.get(tx.id) || tx));
-              setSelectedTx(prev => (prev && updatedById.has(prev.id) ? updatedById.get(prev.id)! : prev));
-
-              if (newIdsRules.length > 0) {
-                setIdsRules(prev => {
-                  const existingIds = new Set(prev.map(r => r.id));
-                  const fresh = newIdsRules.filter(r => !existingIds.has(r.id));
-                  return [...fresh, ...prev];
-                });
-              }
-
-              if (newIncidentCase) {
-                setCases(prev => [newIncidentCase, ...prev]);
-              }
-
-              if (blockedActorIds.length > 0) {
-                const blockedSet = new Set(blockedActorIds);
-                setThreatActors(prev => prev.map(a => blockedSet.has(a.id) ? { ...a, isBlocked: true } : a));
-              }
-
-              if (auth.currentUser) {
-                updatedTransactions.forEach(tx => {
-                  setDoc(
-                    doc(db, 'transactions', tx.id),
-                    {
-                      status: tx.status,
-                      annotation: tx.annotation || 'Confirmed Fraud',
-                      reasons: tx.reasons
-                    },
-                    { merge: true }
-                  ).catch(err => handleFirestoreError(err, OperationType.UPDATE, `transactions/${tx.id}`));
-                });
-              }
-
-              addLog(
-                `SOAR_CONTAINMENT_EXECUTED: ${executionRecord.playbookName} contained ${finding.title} (${finding.mitreTechniqueId}) — ${executionRecord.blockedTxCount} tx blocked, ${executionRecord.deployedRuleIds.length} IDS rule(s) active`
-              );
-              addSecurityLog(
-                'AUTOMATED_CONTAINMENT_EXECUTED',
-                'CRITICAL',
-                `Playbook ${executionRecord.playbookName} executed by ${executionRecord.executedBy} on ${finding.id}: ${executionRecord.actionsExecuted.join('; ')}`
-              );
+        <main className="max-w-[1600px] mx-auto p-6">
+          <ThreatIntelView
+            indicators={threatIntel}
+            onUpdateStatus={(id, status) => {
+              setThreatIntel((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
+              addSecurityLog('IOC_STATUS_UPDATED', 'INFO', `Threat Intel IOC ${id} set to ${status}`);
             }}
-            onRollbackContainment={(record) => {
-              type TxSnapshot = (typeof record.rollbackSnapshot.previousTxStates)[number];
-              const prevTxMap = new Map<string, TxSnapshot>(
-                record.rollbackSnapshot.previousTxStates.map((s): [string, TxSnapshot] => [s.txId, s])
-              );
-              if (prevTxMap.size > 0) {
-                setTransactions(prev => prev.map(tx => {
-                  const snap = prevTxMap.get(tx.id);
-                  if (!snap) return tx;
-                  return {
-                    ...tx,
-                    status: snap.status,
-                    annotation: snap.annotation,
-                    reasons: snap.reasons
-                  };
-                }));
-                setSelectedTx(prev => {
-                  if (!prev) return prev;
-                  const snap = prevTxMap.get(prev.id);
-                  if (!snap) return prev;
-                  return {
-                    ...prev,
-                    status: snap.status,
-                    annotation: snap.annotation,
-                    reasons: snap.reasons
-                  };
-                });
-
-                if (auth.currentUser) {
-                  record.rollbackSnapshot.previousTxStates.forEach(snap => {
-                    setDoc(
-                      doc(db, 'transactions', snap.txId),
-                      {
-                        status: snap.status,
-                        annotation: snap.annotation || '',
-                        reasons: snap.reasons
-                      },
-                      { merge: true }
-                    ).catch(err => handleFirestoreError(err, OperationType.UPDATE, `transactions/${snap.txId}`));
-                  });
-                }
-              }
-
-              if (record.rollbackSnapshot.deployedRuleIds.length > 0) {
-                const removeIds = new Set(record.rollbackSnapshot.deployedRuleIds);
-                setIdsRules(prev => prev.filter(r => !removeIds.has(r.id)));
-              }
-
-              addLog(
-                `SOAR_CONTAINMENT_ROLLBACK: Reverted ${record.playbookName} (${record.id}) — restored ${record.rollbackSnapshot.previousTxStates.length} transaction(s) and removed ${record.rollbackSnapshot.deployedRuleIds.length} IDS rule(s)`
-              );
-              addSecurityLog(
-                'CONTAINMENT_ROLLBACK',
-                'WARNING',
-                `Containment execution ${record.id} for ${record.findingTitle} was rolled back by ${currentAnalyst?.id || 'SOC-OPERATOR'}.`
-              );
+            onAddIndicator={(ioc) => {
+              const id = `TI-${Date.now().toString().slice(-4)}`;
+              setThreatIntel((prev) => [{ ...ioc, id, firstSeen: Date.now(), hits: 1 }, ...prev]);
+              addSecurityLog('IOC_INGESTED', 'WARNING', `Added ${ioc.iocType} ${ioc.value} (${ioc.threatActor}) to watchlist.`);
             }}
-            onInjectThreatScenario={(scenario) => {
-              setTransactions(prev => [...scenario.transactions, ...prev]);
-              setIntrusionEvents(prev => [scenario.intrusionEvent, ...prev]);
-              addLog(
-                `THREAT_HUNT_DRILL: Injected ${scenario.transactions.length} coordinated adversarial transactions + IDS alert (${scenario.intrusionEvent.signature})`
-              );
-              addSecurityLog(
-                'THREAT_HUNT_SIMULATION',
-                'WARNING',
-                `Live adversarial cluster injected (${scenario.intrusionEvent.sourceIp}) for threat hunting & containment validation.`
-              );
-            }}
-            onInspectTransaction={(txId) => {
-              const target = transactions.find(t => t.id === txId);
-              if (target) {
-                setSelectedTx(target);
-                setCurrentView('FORENSICS');
-              }
-            }}
-            onNavigateToView={(viewName) => setCurrentView(viewName as View)}
-            onAddLog={addLog}
-            onAddSecurityLog={addSecurityLog}
           />
         </main>
-      ) : currentView === 'SIEM' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <SiemCenterView
-            transactions={transactions}
-            intrusionEvents={intrusionEvents}
-            idsRules={idsRules}
-            malwareEvents={malwareEvents}
-            dlpEvents={dlpEvents}
-            uebaAnomalies={uebaAnomalies}
-            threatActors={threatActors}
-            amlCases={amlCases}
-            securityLogs={securityLogs}
-            securityAlerts={securityAlerts}
-            terminalLogs={terminalLogs}
-            cases={cases}
-            analystId={currentAnalyst?.id}
-            onInspectTransaction={(txId) => {
-              const target = transactions.find(t => t.id === txId);
-              if (target) {
-                setSelectedTx(target);
-                setCurrentView('FORENSICS');
-              }
-            }}
-            onNavigateToTool={(viewName) => setCurrentView(viewName as View)}
-            onEscalateIncidentToCase={(newCase, incident) => {
-              setCases(prev => [newCase, ...prev]);
-              addLog(`SIEM_ESCALATION: Created Case ${newCase.id} from correlated incident ${incident.ruleName} (${incident.eventCount} events)`);
-              addSecurityLog(
-                'SIEM_INCIDENT_ESCALATED',
-                incident.severity === 'CRITICAL' ? 'CRITICAL' : 'WARNING',
-                `Correlated SIEM incident ${incident.id} (${incident.ruleName}) escalated to Case ${newCase.id} by ${currentAnalyst?.id || 'SIEM-SOC'}.`
-              );
-            }}
-            onContainSiemIncident={({ incident, txIdsToBlock, newIdsRule }) => {
-              if (txIdsToBlock.length > 0) {
-                const blockSet = new Set(txIdsToBlock);
-                const reasonTag = `SIEM Auto-Containment: ${incident.ruleName} (${incident.id})`;
-
-                setTransactions(prev =>
-                  prev.map(tx => {
-                    if (!blockSet.has(tx.id)) return tx;
-                    return {
-                      ...tx,
-                      status: TransactionStatus.BLOCKED,
-                      annotation: 'Confirmed Fraud',
-                      reasons: tx.reasons.includes(reasonTag) ? tx.reasons : [...tx.reasons, reasonTag]
-                    };
-                  })
-                );
-
-                setSelectedTx(prev => {
-                  if (!prev || !blockSet.has(prev.id)) return prev;
-                  return {
-                    ...prev,
-                    status: TransactionStatus.BLOCKED,
-                    annotation: 'Confirmed Fraud',
-                    reasons: prev.reasons.includes(reasonTag) ? prev.reasons : [...prev.reasons, reasonTag]
-                  };
-                });
-
-                if (auth.currentUser) {
-                  txIdsToBlock.forEach(txId => {
-                    const existing = transactions.find(t => t.id === txId);
-                    const nextReasons = existing
-                      ? (existing.reasons.includes(reasonTag) ? existing.reasons : [...existing.reasons, reasonTag])
-                      : [reasonTag];
-                    setDoc(
-                      doc(db, 'transactions', txId),
-                      {
-                        status: TransactionStatus.BLOCKED,
-                        annotation: 'Confirmed Fraud',
-                        reasons: nextReasons
-                      },
-                      { merge: true }
-                    ).catch(err => handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`));
-                  });
-                }
-              }
-
-              if (newIdsRule) {
-                setIdsRules(prev => {
-                  if (prev.some(r => r.id === newIdsRule.id)) return prev;
-                  return [newIdsRule, ...prev];
-                });
-              }
-
-              addLog(
-                `SIEM_CONTAINMENT: Contained ${incident.ruleName} (${incident.id}) — blocked ${txIdsToBlock.length} ledger tx(s)${newIdsRule ? ` and deployed IDS rule ${newIdsRule.id}` : ''}`
-              );
-              addSecurityLog(
-                'SIEM_AUTO_CONTAINMENT',
-                'CRITICAL',
-                `SIEM correlated chain ${incident.id} (${incident.ruleName}) contained by ${currentAnalyst?.id || 'SIEM-SOC'}: ${txIdsToBlock.length} tx blocked${newIdsRule ? `, IDS rule ${newIdsRule.id} active` : ''}.`
-              );
-            }}
-            onBlockSingleTransaction={(txId, reason) => {
-              const target = transactions.find(t => t.id === txId);
-              if (!target) return;
-              const nextReasons = target.reasons.includes(reason) ? target.reasons : [...target.reasons, reason];
-              setTransactions(prev =>
-                prev.map(tx =>
-                  tx.id === txId
-                    ? { ...tx, status: TransactionStatus.BLOCKED, annotation: 'Confirmed Fraud', reasons: nextReasons }
-                    : tx
-                )
-              );
-              setSelectedTx(prev =>
-                prev && prev.id === txId
-                  ? { ...prev, status: TransactionStatus.BLOCKED, annotation: 'Confirmed Fraud', reasons: nextReasons }
-                  : prev
-              );
-              if (auth.currentUser) {
-                setDoc(
-                  doc(db, 'transactions', txId),
-                  { status: TransactionStatus.BLOCKED, annotation: 'Confirmed Fraud', reasons: nextReasons },
-                  { merge: true }
-                ).catch(err => handleFirestoreError(err, OperationType.UPDATE, `transactions/${txId}`));
-              }
-              addLog(`SIEM_BLOCK_TX: Blocked ledger transaction ${txId} (${reason})`);
-              addSecurityLog('SIEM_TX_BLOCKED', 'CRITICAL', `Transaction ${txId} blocked directly from SIEM console: ${reason}`);
-            }}
-            onDeployIdsRule={(rule) => {
-              setIdsRules(prev => (prev.some(r => r.id === rule.id) ? prev : [rule, ...prev]));
-              addLog(`SIEM_IDS_RULE: Deployed ${rule.id} (${rule.name}) to active IDS/IPS policy`);
-              addSecurityLog('SIEM_IDS_RULE_DEPLOYED', 'WARNING', `Deployed IDS/IPS rule ${rule.id} (${rule.name}) from SIEM forensic inspector.`);
-            }}
-            onInjectMultiSourceDrill={(drill) => {
-              setTransactions(prev => [drill.transaction, ...prev]);
-              setIntrusionEvents(prev => [drill.intrusionEvent, ...prev]);
-              setUebaAnomalies(prev => [drill.uebaAnomaly, ...prev]);
-              setDlpEvents(prev => [drill.dlpEvent, ...prev]);
-              addLog(
-                `SIEM_DRILL_INJECTED: Synchronized 4-source attack drill across Ledger (${drill.transaction.id}), IDS/IPS (${drill.intrusionEvent.id}), UEBA (${drill.uebaAnomaly.id}), and DLP (${drill.dlpEvent.id})`
-              );
-              addSecurityLog(
-                'SIEM_MULTI_SOURCE_DRILL',
-                'WARNING',
-                `Simulated multi-source attack chain from ${drill.intrusionEvent.sourceIp} injected across Ledger, IDS/IPS, UEBA, and DLP for SIEM correlation validation.`
-              );
-            }}
-            onAddLog={addLog}
-            externalQuery={siemExternalQuery}
-            externalSelectedEventId={siemSelectedEventId}
-            onSyncExternalQuery={setSiemExternalQuery}
+      ) : currentView === 'THREAT_HUNTING' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <ThreatHuntingContainmentView
+            siemEvents={siemEvents}
+            analystName={currentAnalyst.name}
+            onExecuteContainmentAction={handleExecuteContainmentPlaybook}
+            onTriggerAdversarialDrill={handleRunSiemAttackDrill}
           />
         </main>
       ) : currentView === 'AML' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-           <AmlDashboard 
-             cases={amlCases} 
-             stats={amlStats} 
-             onUpdateCase={handleUpdateAmlCase}
-             onFileSar={handleFileSar}
-           />
-        </main>
-      ) : currentView === 'PATTERN_DISCOVERY' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <FraudPatternDiscovery
-            transactions={transactions}
-            cases={cases}
-            currentAnalyst={currentAnalyst}
-            onAddLog={addLog}
-            onDeployRule={(ruleCode, ruleName) => {
-              addLog(`RULE_DEPLOYMENT_SUCCESS: Real-time filter policy ${ruleCode} (${ruleName}) deployed to edge engine`);
-              addSecurityLog('POLICY_DEPLOYMENT', 'INFO', `Activated firewall rule ${ruleCode}`);
+        <main className="max-w-[1600px] mx-auto p-6">
+          <AmlDashboard
+            alerts={amlAlerts}
+            onUpdateSarStatus={(id, sarStatus) => {
+              setAmlAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, sarStatus } : a)));
+              addSecurityLog('AML_SAR_UPDATE', 'WARNING', `AML alert ${id} updated to ${sarStatus}`);
             }}
-            onAddCaseNote={handleAddCaseNote}
-            onInterdictFraudRing={handleInterdictFraudRing}
+          />
+        </main>
+      ) : currentView === 'MULE_DETECTION' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <MuleDetectionView
+            accounts={liveMuleAccounts}
+            rings={muleRings}
+            thresholds={muleThresholds}
+            onChangeThresholds={setMuleThresholds}
+            onUpdateAccountStatus={handleUpdateMuleAccountStatus}
+            onInterdictRing={handleInterdictMuleRing}
+            onEscalateMuleCase={handleEscalateMuleCase}
+            onDraftSarFromMule={handleDraftSarFromMule}
+            onPivotToSiem={(query) => {
+              setSiemPivotQuery(query);
+              setCurrentView('SIEM');
+            }}
             onInspectTransaction={(txId) => {
-              const found = transactions.find(t => t.id === txId);
+              const found = transactions.find((t) => t.id === txId);
               if (found) {
                 setSelectedTx(found);
                 setCurrentView('FORENSICS');
               }
             }}
-          />
-        </main>
-      ) : currentView === 'GNN_FRAUD_RINGS' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <GnnFraudRingDetector
-            transactions={transactions}
-            onInterdictRing={handleInterdictFraudRing}
-            onDeployGnnRule={(ruleCode, ruleName) => {
-              addLog(`GNN_RULE_DEPLOYED: Subgraph policy ${ruleCode} (${ruleName}) activated on edge engine`);
-              addSecurityLog('GNN_POLICY_DEPLOYMENT', 'INFO', `Activated GNN fraud ring rule ${ruleCode}`);
-            }}
-            onInspectTransaction={(txId) => {
-              const found = transactions.find(t => t.id === txId);
-              if (found) {
-                setSelectedTx(found);
-                setCurrentView('FORENSICS');
-              }
-            }}
-            onAddLog={addLog}
-          />
-        </main>
-      ) : currentView === 'MODEL_SERVING' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <ModelServingAcceleratorView
-            transactions={transactions}
-            onAddLog={addLog}
-            onAddSecurityLog={addSecurityLog}
-            onOpenRetrainingStudio={() => setCurrentView('ML_RETRAINING')}
+            onSimulateMuleBurst={handleSimulateMuleBurst}
           />
         </main>
       ) : currentView === 'ML_RETRAINING' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
+        <main className="max-w-[1600px] mx-auto p-6">
           <MlRetrainingStudioView
             transactions={transactions}
-            analystId={currentAnalyst?.id}
-            onApplyRetrainedTransactions={(updatedTransactions, summary) => {
-              setTransactions(updatedTransactions);
-              setSelectedTx(prev => {
-                if (!prev) return prev;
-                return updatedTransactions.find(t => t.id === prev.id) || prev;
-              });
-              addLog(
-                `ML_RETRAINING_PROMOTED: ${summary.modelName} ${summary.version} promoted — Emerging Recall ${summary.emergingRecallPct}%, FPR ${summary.falsePositiveRatePct}%. Re-scored ledger: ${summary.newlyCaughtCount} newly detected threats, ${summary.falsePositivesClearedCount} false positives cleared.`
-              );
-              addSecurityLog(
-                'ML_RETRAINING_PROMOTED',
-                'INFO',
-                `Promoted ${summary.modelName} ${summary.version} (Emerging Recall ${summary.emergingRecallPct}%, FPR ${summary.falsePositiveRatePct}%). Newly caught: ${summary.newlyCaughtCount}, False positives cleared: ${summary.falsePositivesClearedCount}.`
-              );
-            }}
-            onInjectEmergingTransactions={(newWave) => {
-              setTransactions(prev => [...newWave, ...prev]);
-              addLog(
-                `EMERGING_FRAUD_WAVE_INJECTED: Added ${newWave.length} live test transactions (emerging attack signatures + tenured customer false-positive probe) to active ledger.`
-              );
-            }}
-            onInspectTransaction={(txId) => {
-              const found = transactions.find(t => t.id === txId);
-              if (found) {
-                setSelectedTx(found);
-                setCurrentView('FORENSICS');
-              }
-            }}
-            onNavigateToServing={() => setCurrentView('MODEL_SERVING')}
-            onAddLog={addLog}
-            onAddSecurityLog={addSecurityLog}
-          />
-        </main>
-      ) : currentView === 'PATTERN_DRIFT' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
-          <PatternDriftMonitor
-            transactions={transactions}
-            onAddLog={addLog}
-            onTriggerAlert={(alert) => {
-              const alertId = `DRIFT-${Date.now()}`;
-              const dummyTx = transactions[0] || {
-                id: 'DRIFT-TX',
-                userId: 'SYSTEM',
-                analystId: currentAnalyst?.id || 'SYSTEM',
-                activityType: 'transaction' as const,
-                amount: 0,
-                merchant: 'System Drift Engine',
-                merchantType: 'Analytics',
-                location: 'Global',
-                type: 'Pattern Drift',
-                timestamp: Date.now(),
-                card: '****',
-                score: alert.riskScore || 75,
-                reasons: alert.reasons || [],
-                status: TransactionStatus.FLAGGED,
-                ipAddress: '127.0.0.1',
-                geoAccuracy: 1,
-                device: 'System',
-                os: 'Linux'
-              };
-              const newAlert: SecurityAlert = {
-                id: alertId,
-                type: alert.type || TransactionStatus.FLAGGED,
-                message: alert.message || 'AI Pattern Drift Anomaly Detected',
-                timestamp: new Date().toLocaleTimeString(),
-                transaction: dummyTx,
-                read: false,
-                acknowledged: false,
-                severity: (alert.severity as any) || 'CRITICAL',
-                riskScore: alert.riskScore || 75,
-                reasons: alert.reasons || ['Significant pattern deviation over last 24 hours']
-              };
-              setSecurityAlerts(prev => [newAlert, ...prev]);
-              addSecurityLog('PATTERN_DRIFT_ALERT', alert.severity === 'CRITICAL' ? 'CRITICAL' : 'WARNING', newAlert.message);
-              addLog(`PATTERN_DRIFT_ALERT: ${newAlert.message}`);
-            }}
-            onNavigateToView={(v) => setCurrentView(v as View)}
+            onLogSecurityEvent={(event, details, severity = 'INFO') =>
+              addSecurityLog(event, severity, details)
+            }
           />
         </main>
       ) : currentView === 'DATA_PIPELINE' ? (
-        <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
+        <main className="max-w-[1600px] mx-auto p-6">
           <DataPipelineProtectionView
-            transactions={transactions}
-            currentAnalyst={currentAnalyst}
-            onAddLog={addLog}
-            onAddSecurityLog={addSecurityLog}
+            siemIndex={siemSearchIndex}
+            ledgerIndexBuildMs={ledgerIndex.buildTimeMs}
+            onLogSecurityEvent={(event, details, severity = 'INFO') =>
+              addSecurityLog(event, severity, details)
+            }
           />
         </main>
-      ) : currentView === 'SETTINGS' ? (
+      ) : currentView === 'SECURITY_HEALTH' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <SecurityHealthView
+            securityLogs={securityLogs}
+            onRunPostureAudit={() => {
+              addSecurityLog('SECURITY_POSTURE_VERIFIED', 'INFO', 'All CMEK, Firestore rules, VPC-SC, and API proxy controls verified.');
+              pushToastAlert({
+                title: 'Security Posture Verified',
+                detail: 'All cryptographic, KMS, and Firestore isolation checks passed.',
+                severity: 'INFO',
+              });
+            }}
+          />
+        </main>
+      ) : currentView === 'API_REGISTRY' ? (
+        <main className="max-w-[1600px] mx-auto p-6">
+          <ApiRegistryDashboard
+            endpoints={apiEndpoints}
+            onToggleStatus={(id, status) => {
+              setApiEndpoints((prev) => prev.map((ep) => (ep.id === id ? { ...ep, status } : ep)));
+              addSecurityLog('API_GATEWAY_POLICY', 'WARNING', `API endpoint ${id} set to ${status}`);
+            }}
+          />
+        </main>
+      ) : currentView === 'SETTINGS' && (currentAnalyst.role === 'administrator' || currentAnalyst.role === 'auditor') ? (
         <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500">
           <div className="bg-white/5 border border-white/10 rounded-3xl p-12 text-center">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest mb-6">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Administrative Control // Level {currentAnalyst?.clearance || 4}
-            </div>
             <Settings className="w-16 h-16 text-emerald-500 mx-auto mb-6 opacity-20" />
             <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-2">System Configuration</h2>
-            <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-6">System Settings & Administrative Control Panel</p>
+            <p className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-12">Administrative Control Panel</p>
             
-            <div className="flex flex-wrap items-center justify-center gap-4 mb-12">
-              <button
-                id="btn-settings-page-audit-modal"
-                onClick={() => setShowSettingsAuditModal(true)}
-                className="px-5 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg shadow-emerald-500/10 active:scale-95"
-              >
-                <History className="w-4 h-4 text-emerald-400" />
-                <span>Audit Settings Activity & Historical Logs</span>
-              </button>
-
-              <div className="flex items-center gap-2">
-                <ThemeToggle variant="segmented" />
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto text-left">
-              {/* Platform Theme & Appearance Settings Card */}
-              <div className="p-6 rounded-2xl bg-white/5 border border-white/5 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-black text-white uppercase flex items-center gap-2">
-                      <Palette className="w-4 h-4 text-amber-400" /> Color Theme
-                    </h3>
-                    <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase">
-                      {theme === 'dark' ? 'Dark' : 'Light'} Mode
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mb-6">
-                    Toggle platform-wide color theme between ultra-low glare dark mode and high-contrast light mode.
-                  </p>
-                </div>
-                <div className="space-y-3">
-                  <ThemeToggle variant="segmented" className="w-full justify-center" />
-                  <div className="text-[9px] font-mono text-slate-400 text-center uppercase tracking-wider">
-                    {theme === 'dark' ? 'SOC Low-Glare Mode Active' : 'Daylight Audit Mode Active'}
-                  </div>
-                </div>
-              </div>
-              <div
-                className={`p-6 rounded-2xl border ${
-                  isAdminSpaceAllowed
-                    ? 'bg-gradient-to-br from-emerald-500/10 via-white/5 to-purple-500/10 border-emerald-500/30'
-                    : 'bg-gradient-to-br from-rose-500/10 via-white/5 to-slate-900/40 border-rose-500/30'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <h3 className="text-sm font-black text-white uppercase flex items-center gap-2">
-                    {isAdminSpaceAllowed ? (
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <Lock className="w-4 h-4 text-rose-400" />
-                    )}
-                    <span>Admin Identity & IAM Space</span>
-                  </h3>
-                  <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-[8px] font-mono font-black uppercase tracking-widest text-amber-300">
-                    Camohg 1 • 2 • 3 Only
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 mb-4">
-                  {isAdminSpaceAllowed
-                    ? `Authorized as ${currentAnalyst.name}. Provision New Agents, manage the Analysts Directory, and configure IAM Access Control bindings.`
-                    : `Restricted for ${currentAnalyst.name}. Only Camohg 1, Camohg 2, and Camohg 3 are permitted to access Admin Space.`}
-                </p>
-                {isAdminSpaceAllowed ? (
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => openAdminModal('PROVISION_AGENT')}
-                      className="w-full py-2 bg-emerald-500 hover:bg-emerald-400 text-black rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
-                    >
-                      Provision New Agent
-                    </button>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => openAdminModal('ANALYSTS')}
-                        className="py-2 bg-white/5 hover:bg-white/10 text-blue-300 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all"
-                      >
-                        Analysts ({provisionedAnalysts.length})
-                      </button>
-                      <button
-                        onClick={() => openAdminModal('IAM_ACCESS')}
-                        className="py-2 bg-white/5 hover:bg-white/10 text-purple-300 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all"
-                      >
-                        IAM Access
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => openAdminModal('PROVISION_AGENT')}
-                    className="w-full py-2 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Restricted — Switch to Camohg 1 / 2 / 3</span>
-                  </button>
-                )}
+              <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
+                <h3 className="text-sm font-black text-white uppercase mb-4 flex items-center gap-2"><Users className="w-4 h-4 text-blue-400" /> User Management</h3>
+                <p className="text-xs text-slate-500 mb-6">Configure authorized operators and clearance levels.</p>
+                <button onClick={() => setShowUserManagement(true)} className="w-full py-2 bg-white/5 hover:bg-white/10 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all">Manage Users</button>
               </div>
               <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
                 <h3 className="text-sm font-black text-white uppercase mb-4 flex items-center gap-2"><Share2 className="w-4 h-4 text-purple-400" /> Group Access</h3>
@@ -8907,25 +5125,6 @@ const App: React.FC = () => {
                 <p className="text-xs text-slate-500 mb-6">Set archival policies for forensic activity logs.</p>
                 <button onClick={() => setShowDataRetention(true)} className="w-full py-2 bg-white/5 hover:bg-white/10 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all">Configure Logs</button>
               </div>
-
-              <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
-                <h3 className="text-sm font-black text-white uppercase mb-4 flex items-center gap-2"><ShieldAlert className="w-4 h-4 text-red-400" /> Security Pipeline</h3>
-                <p className="text-xs text-slate-500 mb-6">Automated SAST/DAST scanning integrated into CI/CD.</p>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                    <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">SAST (Static)</span>
-                    <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Active</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                    <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Dependency Check</span>
-                    <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">Active</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                    <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">DAST (Dynamic)</span>
-                    <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">Configured</span>
-                  </div>
-                </div>
-              </div>
               <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
                 <h3 className="text-sm font-black text-white uppercase mb-4 flex items-center gap-2"><FileText className="w-4 h-4 text-orange-400" /> Data Ingestion</h3>
                 <p className="text-xs text-slate-500 mb-6">Bulk import transaction evidence via CSV files.</p>
@@ -8935,34 +5134,6 @@ const App: React.FC = () => {
                 <h3 className="text-sm font-black text-white uppercase mb-4 flex items-center gap-2"><Cpu className="w-4 h-4 text-purple-400" /> AI Parameters</h3>
                 <p className="text-xs text-slate-500 mb-6">Adjust sensitivity thresholds for behavior modeling.</p>
                 <button onClick={() => setShowAIParameters(true)} className="w-full py-2 bg-white/5 hover:bg-white/10 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all">Tune Model</button>
-              </div>
-              <div className="p-6 rounded-2xl bg-white/5 border border-white/5">
-                <h3 className="text-sm font-black text-white uppercase mb-4 flex items-center gap-2"><Sparkles className="w-4 h-4 text-emerald-400" /> Real-Time Mock Seeding</h3>
-                <p className="text-xs text-slate-500 mb-6">Populate or sanitize the platform with low-risk valid streams or purge injected mixed threat queues.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                  <button 
-                    onClick={() => handleBulkInject(30, true)} 
-                    className="py-2.5 px-3 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/25 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    +30 Valid
-                  </button>
-                  <button 
-                    onClick={() => handleBulkInject(10, false)} 
-                    className="py-2.5 px-3 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    +10 Mixed Threat
-                  </button>
-                  <button 
-                    onClick={() => setShowCleanThreatsModal(true)}
-                    disabled={isCleaningThreats}
-                    className="py-2.5 px-3 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/25 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 active:scale-95"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    {isCleaningThreats ? 'Cleaning...' : 'Clean Mixed Threat'}
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -9029,39 +5200,15 @@ const App: React.FC = () => {
 
                   <CMEKManager config={cmekConfig} onRotate={handleRotateCMEK} />
                   <VPCManager perimeter={vpcPerimeter} onUpdate={handleUpdateVPCPerimeter} />
-                  <div className="p-6 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-between gap-4 flex-wrap">
-                    <div>
-                      <h4 className="text-xs font-black text-white uppercase flex items-center gap-2">
-                        <Lock className="w-3.5 h-3.5 text-purple-400" /> IAM Access Control Moved to Admin Modal
-                      </h4>
-                      <p className="text-[10px] text-slate-400 mt-1">
-                        Manage IAM role bindings, Analysts Directory, and Agent Provisioning inside the unified Admin modal.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openAdminModal('IAM_ACCESS')}
-                      className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white text-[10px] font-black uppercase tracking-widest transition-all active:scale-95"
-                    >
-                      Open IAM Access in Admin Modal
-                    </button>
-                  </div>
+                  <IAMManager policies={iamPolicies} onUpdate={handleUpdateIAMPolicy} />
                 </div>
 
                 <SecurityLogViewer logs={securityLogs} />
               </div>
 
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <Share2 className="w-5 h-5 text-emerald-500" />
-                  <h3 className="text-lg font-black text-white uppercase tracking-tight">Data Source Connectors</h3>
-                </div>
-                <button 
-                  onClick={() => setShowCSVUpload(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-black text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-blue-400 transition-all active:scale-95 shadow-lg shadow-blue-500/20"
-                >
-                  <Upload className="w-3.5 h-3.5" /> Ingest Forensic CSV
-                </button>
+              <div className="flex items-center gap-3 mb-6">
+                <Share2 className="w-5 h-5 text-emerald-500" />
+                <h3 className="text-lg font-black text-white uppercase tracking-tight">Data Source Connectors</h3>
               </div>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -9088,60 +5235,6 @@ const App: React.FC = () => {
                     </button>
                   </div>
                 ))}
-              </div>
-
-              <div className="mt-8 p-6 rounded-3xl bg-white/5 border border-white/5 animate-in fade-in slide-in-from-bottom-3 duration-300">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-4 h-4 text-blue-400 animate-pulse" />
-                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Ingested Forensic CSV Streams</h4>
-                  </div>
-                  <span className="text-[9px] font-black bg-blue-500/15 text-blue-400 px-2.5 py-1 rounded-full uppercase tracking-widest">
-                    {csvBatches.length} {csvBatches.length === 1 ? 'Dataset' : 'Datasets'} Active
-                  </span>
-                </div>
-                
-                <div className="space-y-3">
-                  {csvBatches.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center p-8 bg-black/20 border border-white/5 border-dashed rounded-2xl text-center">
-                      <FileText className="w-8 h-8 text-slate-600 mb-3 animate-bounce" />
-                      <h5 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">No Active Forensic CSV Streams Found</h5>
-                      <p className="text-[10px] text-slate-500 uppercase font-bold tracking-tight mb-4">Ingest bulk CSV transactions under "Data Ingestion" above to begin stream analysis.</p>
-                      <button
-                        onClick={() => setShowCSVUpload(true)}
-                        className="px-4 py-2 bg-blue-500 text-black text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-blue-400 transition-all active:scale-95 shadow-lg shadow-blue-500/20"
-                      >
-                        <Upload className="w-3 h-3 inline mr-1" /> Load CSV File
-                      </button>
-                    </div>
-                  ) : (
-                    csvBatches.map((batch) => (
-                      <div key={batch.id} className="flex items-center justify-between p-4 bg-black/40 border border-white/5 rounded-2xl hover:border-white/10 transition-all group">
-                        <div className="flex items-center gap-4">
-                          <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
-                            <FileText className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <div className="text-xs font-black text-white uppercase tracking-wider">{batch.filename}</div>
-                            <div className="flex items-center gap-3 mt-1 text-[9px] text-slate-500 font-bold uppercase tracking-tight">
-                              <span>{batch.recordCount} records</span>
-                              <span>•</span>
-                              <span>Ingested: {new Date(batch.timestamp).toLocaleString()}</span>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <button
-                          onClick={() => handleRemoveCSVBatch(batch.id, batch.filename, batch.recordCount)}
-                          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-rose-500/20 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-[9px] font-black uppercase tracking-widest transition-all scale-95 hover:scale-100"
-                          title="Purge transaction data from this CSV"
-                        >
-                          <X className="w-3 h-3" /> Purge Stream
-                        </button>
-                      </div>
-                    ))
-                  )}
-                </div>
               </div>
             </div>
           </div>
@@ -9173,33 +5266,21 @@ const App: React.FC = () => {
         />
       )}
 
-      {(showAdminModal || showAddUserModal || showUserManagement) && (
-        <AdminControlModal
-          isOpen={showAdminModal || showAddUserModal || showUserManagement}
-          initialTab={
-            showUserManagement
-              ? 'ANALYSTS'
-              : showAddUserModal
-                ? 'PROVISION_AGENT'
-                : adminModalInitialTab
-          }
-          onClose={() => {
-            setShowAdminModal(false);
-            setShowAddUserModal(false);
-            setShowUserManagement(false);
-          }}
-          provisionedAgents={provisionedAnalysts}
-          currentAnalyst={currentAnalyst}
-          onProvisionAgent={handleProvisionAgent}
-          onActivateAgent={handleActivateProvisionedAgent}
-          onRevokeAgent={handleRevokeProvisionedAgent}
-          iamPolicies={iamPolicies}
-          onUpdateIamPolicy={handleUpdateIAMPolicy}
+      {showUserManagement && (
+        <UserManagementModal 
+          operators={AUTHORIZED_OPERATORS} 
+          onClose={() => setShowUserManagement(false)} 
         />
       )}
 
       {showGroupManagement && (
         <GroupManagementModal 
+          groups={groups} 
+          operators={AUTHORIZED_OPERATORS} 
+          onUpdate={(updated) => {
+            setGroups(updated);
+            addSecurityLog('GROUP_POLICY_UPDATE', 'WARNING', `Group access policies synchronized by ${currentAnalyst?.id}`);
+          }}
           onClose={() => setShowGroupManagement(false)} 
         />
       )}
@@ -9208,6 +5289,10 @@ const App: React.FC = () => {
         <CSVUploadModal 
           onUpload={handleCSVUpload}
           onClose={() => setShowCSVUpload(false)}
+          onNavigateToDashboard={() => {
+            setCurrentView('ANALYST_DASHBOARD');
+            setShowCSVUpload(false);
+          }}
         />
       )}
 
@@ -9228,84 +5313,17 @@ const App: React.FC = () => {
         />
       )}
 
-      {isPolicyDesignerOpen && (
-        <PolicyDesignerModal 
-          onClose={() => setIsPolicyDesignerOpen(false)}
-        />
-      )}
-
-      
-      {isProposeTagOpen && (
-        <ProposeTagModal 
-          onClose={() => setIsProposeTagOpen(false)}
-          onPropose={(tag, justification) => {
-            addSecurityLog('TAG_PROPOSAL', 'INFO', `New forensic tag proposed: ${tag}. Justification: ${justification}`);
-            addLog(`COMMUNITY INTEL: New tag [${tag}] proposed for consensus.`);
-          }}
-        />
-      )}
-
-      {isSandboxShellOpen && (
-        <SandboxShellModal 
-          onClose={() => setIsSandboxShellOpen(false)}
-        />
-      )}
-
-      {showCleanThreatsModal && (
-        <CleanThreatsModal
-          isOpen={showCleanThreatsModal}
-          onClose={() => setShowCleanThreatsModal(false)}
-          transactions={transactions}
-          cases={cases}
-          isCleaning={isCleaningThreats}
-          currentAnalyst={currentAnalyst}
-          onExecuteSanitization={async (options) => {
-            await handleCleanMixedThreats(options);
-          }}
-        />
-      )}
-
-      {showSettingsAuditModal && (
-        <SettingsAuditModal
-          isOpen={showSettingsAuditModal}
-          onClose={() => setShowSettingsAuditModal(false)}
-          currentAnalyst={currentAnalyst}
-          securityLogs={securityLogs}
-          onAddSecurityLog={addSecurityLog}
-        />
-      )}
-
-      {showNotesModal && (
-        <InvestigationNotebookModal
-          isOpen={showNotesModal}
-          onClose={() => setShowNotesModal(false)}
-          notes={notes}
-          onChangeNotes={setNotes}
-          onSaveDraft={() => handleSaveNotes('draft')}
-          onCommitToCase={(caseId) => handleSaveNotes('commit', caseId)}
-          cases={cases}
-          currentAnalyst={currentAnalyst}
-          notesStatus={notesStatus}
-        />
-      )}
-
-      {showEvidenceShareModal && (
-        <EvidenceShareModal
-          isOpen={showEvidenceShareModal}
-          onClose={() => setShowEvidenceShareModal(false)}
-          transaction={selectedTx}
-          analysis={analysis}
-          currentAnalyst={currentAnalyst}
-          onShareComplete={handleEvidenceShareComplete}
-        />
-      )}
-
-      {showLogoutConfirm && (
-        <LogoutConfirmModal 
-          onConfirm={handleLogout}
-          onCancel={() => setShowLogoutConfirm(false)}
-        />
-      )}
+      <RealTimeAlertToast
+        alerts={toastAlerts}
+        onDismiss={dismissToastAlert}
+        onInspectTransaction={(txId) => {
+          const found = transactions.find((t) => t.id === txId);
+          if (found) {
+            setSelectedTx(found);
+            setCurrentView('FORENSICS');
+          }
+        }}
+      />
 
       <footer className="mt-12 border-t border-white/5 p-8 bg-black/20 text-center">
         <div className="flex flex-col items-center gap-4">
@@ -9314,19 +5332,144 @@ const App: React.FC = () => {
             <div className="w-px h-3 bg-white"></div>
             <Zap className="w-4 h-4" />
           </div>
-          <p className="text-[10px] font-black uppercase text-slate-600 tracking-[0.4em]">© 2024 DEFINE A+ AI // ADVANCED FORENSIC UNIT // SYSTEM PROTOCOL v3.0.1</p>
+          <p className="text-[10px] font-black uppercase text-slate-600 tracking-[0.4em]">© 2026 DEFINE A+ AI // ENTERPRISE SIEM &amp; FORENSIC PLATFORM</p>
         </div>
       </footer>
-
-      {/* Real-time System Notification Toasts */}
-      <RealTimeAlertToast
-        alerts={securityAlerts.filter(a => !a.read)}
-        onDismiss={handleDismissAlertToast}
-        onDismissAll={handleDismissAllAlertToasts}
-        onBlockTx={handleBlockTxFromAlert}
-        onInspectTx={handleInspectTxFromAlert}
-      />
     </div>
+  );
+};
+
+const ComplianceDashboard = ({ 
+  complianceData, 
+  dsrRequests, 
+  onProcessDSR 
+}: { 
+  complianceData: ComplianceStatus[], 
+  dsrRequests: DataSubjectRequest[],
+  onProcessDSR: (id: string, status: DataSubjectRequest['status']) => void
+}) => {
+  return (
+    <main className="max-w-[1600px] mx-auto p-6 animate-in fade-in duration-500 space-y-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-3xl font-black text-white uppercase tracking-tight mb-2">Legal & Regulatory Compliance</h2>
+          <p className="text-xs text-slate-500 uppercase font-bold tracking-widest">Framework Adherence & Data Subject Rights Protocol</p>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
+            <ShieldCheck className="w-5 h-5 text-emerald-500" />
+            <div>
+              <div className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Overall Status</div>
+              <div className="text-xs font-bold text-white">COMPLIANT</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Framework Status */}
+        <section className="bg-white/5 border border-white/5 rounded-3xl p-8 shadow-2xl">
+          <div className="flex items-center gap-3 mb-8">
+            <Scale className="w-6 h-6 text-blue-400" />
+            <h3 className="text-lg font-black text-white uppercase tracking-tight">Framework Adherence</h3>
+          </div>
+          <div className="space-y-6">
+            {complianceData.map((framework) => (
+              <div key={framework.id} className="p-6 rounded-2xl bg-black/40 border border-white/5 hover:border-white/10 transition-all group">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center">
+                      <ClipboardCheck className="w-6 h-6 text-emerald-500" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-black text-white uppercase tracking-widest">{framework.framework}</h4>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Last Audit: {new Date(framework.lastAudit).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className={`text-[10px] font-black uppercase px-3 py-1 rounded-full ${framework.status === 'Compliant' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                      {framework.status}
+                    </div>
+                    <div className="text-xs font-mono text-slate-400 mt-1">{framework.score}% Score</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+                  {framework.controls.map((control) => (
+                    <div key={control.id} className="p-3 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+                      <div className="flex flex-col">
+                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{control.id}</span>
+                        <span className="text-[10px] font-bold text-slate-300">{control.name}</span>
+                      </div>
+                      <div className={`w-2 h-2 rounded-full ${control.status === 'Pass' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]'}`} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Data Subject Requests (GDPR) */}
+        <section className="bg-white/5 border border-white/5 rounded-3xl p-8 shadow-2xl">
+          <div className="flex items-center gap-3 mb-8">
+            <UserX className="w-6 h-6 text-purple-400" />
+            <h3 className="text-lg font-black text-white uppercase tracking-tight">Data Subject Requests (DSR)</h3>
+          </div>
+          <div className="space-y-4">
+            {dsrRequests.map((request) => (
+              <div key={request.id} className="p-5 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between group">
+                <div className="flex items-center gap-4">
+                  <div className={`p-3 rounded-xl ${request.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                    {request.type === 'Deletion' ? <UserX className="w-5 h-5" /> : request.type === 'Access' ? <FileText className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-white">{request.type} Request</span>
+                      <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{request.id}</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">User: {request.userId} • Requested: {new Date(request.requestedAt).toLocaleDateString()}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  {request.status === 'Pending' ? (
+                    <>
+                      <button 
+                        onClick={() => onProcessDSR(request.id, 'Completed')}
+                        className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-black text-[10px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95"
+                      >
+                        Execute
+                      </button>
+                      <button 
+                        onClick={() => onProcessDSR(request.id, 'Rejected')}
+                        className="px-4 py-2 bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-500 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all border border-transparent hover:border-rose-500/30"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/5">
+                      {request.status === 'Completed' ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> : <XCircle className="w-3.5 h-3.5 text-rose-500" />}
+                      <span className={`text-[10px] font-black uppercase tracking-widest ${request.status === 'Completed' ? 'text-emerald-500' : 'text-rose-500'}`}>{request.status}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12 p-6 rounded-2xl bg-blue-500/5 border border-blue-500/20">
+            <div className="flex items-center gap-3 mb-4">
+              <FileWarning className="w-5 h-5 text-blue-400" />
+              <h4 className="text-xs font-black text-white uppercase tracking-widest">Compliance Advisory</h4>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              All Data Subject Requests must be processed within 30 days under GDPR Article 12. 
+              Execution of "Deletion" requests triggers an automated purge of all forensic logs associated with the User ID across all unified connectors.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 };
 

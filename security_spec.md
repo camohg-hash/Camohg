@@ -1,24 +1,22 @@
-# Security Specification: Define A+ AI
+# Firestore Security Specification — Define A+ AI
 
-## 1. Data Invariants
-- Analysts can only edit their own profiles.
-- Transactions are globally readable by authenticated analysts for forensic investigation but only system-writeable in production (though for this app, we'll allow creation).
-- Cases can be updated by the assigned analyst or administrators.
-- PII (email) is stored in the `analysts` collection and must only be readable by the owner.
+## Data Invariants
+1. **Strict Ownership**: Every document in `transactions`, `cases`, and `audit_logs` MUST declare `ownerId == request.auth.uid` on creation and preserve `ownerId` immutably on update.
+2. **No Self-Privilege Escalation**: Operators creating their own `users/{uid}` profile MUST start with `role == 'analyst'` and `clearance <= 3` unless they are a bootstrapped verified administrator.
+3. **Immutable Audit Trail**: Documents in `audit_logs` are strictly append-only (no client updates or deletes except by verified admins).
+4. **Terminal Case Protection**: Once a case reaches `status == 'resolved'`, non-admin updates are blocked to preserve forensic chain of custody.
+5. **Temporal Integrity**: `createdAt` and `updatedAt` timestamps MUST equal `request.time` on writes.
 
-## 2. The "Dirty Dozen" Payloads
-1. **Analyst Spoofing**: Attempting to create an analyst profile with a DIFFERENT `id` than `request.auth.uid`.
-2. **Role Escalation**: An `analyst` attempting to update their `role` to `administrator`.
-3. **Ghost Transactions**: Writing a transaction document with extra unvetted fields.
-4. **Unauthorized Case Access**: Deleting a case assigned to someone else.
-5. **PII Leakage**: Reading another analyst's document to extract their email.
-6. **Stat Tampering**: Overwriting a transaction's `score` after creation.
-7. **Orphaned Case**: Creating a case for a non-existent `transactionId`.
-8. **Malicious Transaction ID**: Injecting a 1.5KB string as a transaction ID.
-9. **Creation Timestamp Override**: Setting a `timestamp` in the future for a transaction.
-10. **System Field Injection**: Injecting analytic metadata fields into a user profile.
-11. **Session Hijacking**: Updating a `sessionToken` on a different analyst's profile.
-12. **Mass Data Deletion**: Attempting to delete the entire `transactions` collection.
-
-## 3. Test Runner Concept
-(Implicitly handled by the rules logic)
+## Adversarial Payloads Rejected (`PERMISSION_DENIED`)
+1. Unauthenticated read/write to any collection.
+2. Cross-tenant `get` or `list` where `resource.data.ownerId != request.auth.uid`.
+3. Self-assigned `role: 'administrator'` on `users/{uid}` create.
+4. Spoofed admin email with `email_verified: false`.
+5. Ghost/shadow field injection on any write (blocked by `hasOnly`).
+6. Oversized string poisoning (`> 4000` chars in notes or `> 128` chars in IDs).
+7. Mutating `ownerId` or `createdAt` during an update.
+8. Updating a `resolved` case as a non-admin operator.
+9. Client-forged `createdAt` or `updatedAt` timestamp != `request.time`.
+10. Updating or deleting an immutable `audit_logs` record as a non-admin.
+11. Invalid `status` enum value on `transactions` or `cases`.
+12. Creating a document with an invalid path ID containing path traversal or special characters.
