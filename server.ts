@@ -1,218 +1,151 @@
-import "dotenv/config";
+
 import express from "express";
 import path from "path";
-import { fileURLToPath } from "url";
-import {
-  analyzeTransaction,
-  generateQuickFlagJustification,
-  generateSecurityTip,
-  isRateLimitError,
-  runInvestigativeChat,
-  verifyMerchant,
-  type ChatHistoryItem,
-} from "./services/geminiBackend.ts";
-import type { Analyst, Transaction } from "./types.ts";
+import { createServer as createViteServer } from "vite";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+console.log("DEBUG: Environment keys available:", Object.keys(process.env).filter(k => k.includes("KEY") || k.includes("API") || k.includes("GEMINI")));
 
-const isValidTransaction = (tx: unknown): tx is Transaction => {
-  if (!tx || typeof tx !== "object") return false;
-  const candidate = tx as Record<string, unknown>;
-  return (
-    typeof candidate.id === "string" &&
-    candidate.id.length > 0 &&
-    typeof candidate.merchant === "string" &&
-    typeof candidate.amount === "number" &&
-    Number.isFinite(candidate.amount)
-  );
-};
-
-const sanitizeHistory = (history: unknown): ChatHistoryItem[] => {
-  if (!Array.isArray(history)) return [];
-  return history
-    .slice(-50)
-    .filter((item): item is ChatHistoryItem => {
-      if (!item || typeof item !== "object") return false;
-      const entry = item as Record<string, unknown>;
-      if (entry.role !== "user" && entry.role !== "model") return false;
-      if (!Array.isArray(entry.parts)) return false;
-      return entry.parts.every(
-        (p) =>
-          p &&
-          typeof p === "object" &&
-          typeof (p as Record<string, unknown>).text === "string"
-      );
-    })
-    .map((item) => ({
-      role: item.role,
-      parts: item.parts.map((p) => ({ text: p.text.slice(0, 8000) })),
-    }));
-};
+import { 
+  analyzeTransaction, 
+  detectiveChat, 
+  getMerchantReputation, 
+  getSecurityTip,
+  generateVelocityReport,
+  predictImpactForecast,
+  analyzePatternDrift,
+  generateQuickFlagJustificationSummary
+} from "./services/geminiBackend";
 
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json());
 
+  // API Routes
   app.post("/api/analyze-transaction", async (req, res) => {
-    const { transaction, analyst } = req.body ?? {};
-    if (!isValidTransaction(transaction)) {
-      res.status(400).json({ error: "Invalid transaction payload." });
-      return;
-    }
-
     try {
-      const result = await analyzeTransaction(
-        transaction,
-        (analyst && typeof analyst === "object" ? analyst : null) as Analyst | null
-      );
+      const { transaction, analyst } = req.body;
+      const result = await analyzeTransaction(transaction, analyst);
       res.json(result);
-    } catch (error) {
-      if (isRateLimitError(error)) {
-        res.status(429).json({ error: "RESOURCE_EXHAUSTED" });
-        return;
-      }
-      console.error("[Server] Analyze transaction error:", error);
-      res.status(500).json({ error: "Failed to analyze transaction." });
+    } catch (error: any) {
+      console.error("Analysis API Error:", error);
+      res.status(500).json({ error: error.message });
     }
   });
 
   app.post("/api/investigative-chat", async (req, res) => {
-    const { transaction, history, message } = req.body ?? {};
-    if (!isValidTransaction(transaction)) {
-      res.status(400).json({ error: "Invalid transaction payload." });
-      return;
-    }
-    if (typeof message !== "string" || !message.trim() || message.length > 10000) {
-      res.status(400).json({ error: "Invalid message payload." });
-      return;
-    }
-
     try {
-      const reply = await runInvestigativeChat(
-        transaction,
-        sanitizeHistory(history),
-        message.trim()
-      );
-      res.json({ reply });
-    } catch (error) {
-      if (isRateLimitError(error)) {
-        res.status(429).json({ error: "RESOURCE_EXHAUSTED" });
-        return;
-      }
-      console.error("[Server] Investigative chat error:", error);
-      res.status(500).json({ error: "Failed to generate investigative response." });
+      const { transaction, history, message } = req.body;
+      const result = await detectiveChat(transaction, history, message);
+      res.json({ text: result });
+    } catch (error: any) {
+      console.error("Chat API Error:", error);
+      res.status(500).json({ error: error.message });
     }
   });
 
   app.post("/api/verify-merchant", async (req, res) => {
-    const { merchantName } = req.body ?? {};
-    if (
-      typeof merchantName !== "string" ||
-      !merchantName.trim() ||
-      merchantName.length > 300
-    ) {
-      res.status(400).json({ error: "Invalid merchantName payload." });
-      return;
-    }
-
     try {
-      const result = await verifyMerchant(merchantName.trim());
+      const { merchantName } = req.body;
+      const result = await getMerchantReputation(merchantName);
       res.json(result);
-    } catch (error) {
-      if (isRateLimitError(error)) {
-        res.status(429).json({ error: "RESOURCE_EXHAUSTED" });
-        return;
-      }
-      console.error("[Server] Verify merchant error:", error);
-      res.status(500).json({ error: "Failed to verify merchant reputation." });
+    } catch (error: any) {
+      console.error("Merchant API Error:", error);
+      res.status(500).json({ error: error.message });
     }
   });
 
   app.post("/api/security-tip", async (req, res) => {
-    const { stats, analyst } = req.body ?? {};
-    if (!stats || typeof stats !== "object") {
-      res.status(400).json({ error: "Invalid stats payload." });
-      return;
-    }
-
     try {
-      const tip = await generateSecurityTip(
-        stats,
-        (analyst && typeof analyst === "object" ? analyst : null) as Analyst | null
-      );
-      res.json({ tip });
-    } catch (error) {
-      if (isRateLimitError(error)) {
-        res.status(429).json({ error: "RESOURCE_EXHAUSTED" });
-        return;
-      }
-      const message = error instanceof Error ? error.message : String(error);
-      if (message.includes("API_KEY_INVALID") || message.includes("not yet attached")) {
-        res.json({
-          tip: "Real-time multi-source velocity correlation and CMEK audit monitoring are active.",
-        });
-        return;
-      }
-      console.error("[Server] Security tip error:", error);
-      res.status(500).json({ error: "Failed to generate security tip." });
+      const { stats } = req.body;
+      const result = await getSecurityTip(stats);
+      res.json({ tip: result });
+    } catch (error: any) {
+      console.error("Security Tip API Error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/velocity-forensic-report", async (req, res) => {
+    try {
+      const { transactions, velocityFilter, velocityViewMode, thresholds, analyst } = req.body;
+      const report = await generateVelocityReport(transactions, velocityFilter, velocityViewMode, thresholds, analyst);
+      res.json(report);
+    } catch (error: any) {
+      console.error("Velocity Forensic Report API Error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/predict-impact-forecast", async (req, res) => {
+    try {
+      const { pattern, historicalCases, timeHorizonDays, growthRatePercent } = req.body;
+      const forecast = await predictImpactForecast(pattern, historicalCases || [], timeHorizonDays || 30, growthRatePercent || 25);
+      res.json(forecast);
+    } catch (error: any) {
+      console.error("Impact Forecast API Error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/analyze-pattern-drift", async (req, res) => {
+    try {
+      const { transactions, baselineDays, comparisonHours } = req.body;
+      const driftAnalysis = await analyzePatternDrift(transactions || [], baselineDays || 30, comparisonHours || 24);
+      res.json(driftAnalysis);
+    } catch (error: any) {
+      console.error("Pattern Drift API Error:", error);
+      res.status(500).json({ error: error.message });
     }
   });
 
   app.post("/api/generate-quick-flag-justification", async (req, res) => {
-    const { transaction, analyst } = req.body ?? {};
-    if (!isValidTransaction(transaction)) {
-      res.status(400).json({ error: "Invalid transaction payload." });
-      return;
-    }
-
     try {
-      const justification = await generateQuickFlagJustification(
-        transaction,
-        (analyst && typeof analyst === "object" ? analyst : null) as Analyst | null
-      );
-      res.json({ justification });
-    } catch (error) {
-      if (isRateLimitError(error)) {
-        res.status(429).json({ error: "RESOURCE_EXHAUSTED" });
+      const { transaction, analysis, analyst, timelineEvents, existingNotes, forceRefresh } = req.body;
+      const result = await generateQuickFlagJustificationSummary(transaction, analysis, analyst, {
+        timelineEvents,
+        existingNotes,
+        forceRefresh
+      });
+      res.json(result);
+    } catch (error: any) {
+      console.error("Quick Flag AI Justification API Error:", error);
+      const rawMsg = error?.message || "Failed to generate AI fraud investigation summary.";
+      if (rawMsg.includes("GEMINI_API_KEY_UNCONFIGURED") || rawMsg.includes("API_KEY_INVALID") || rawMsg.includes("PERMISSION_DENIED")) {
+        res.status(403).json({
+          error: "Gemini API key is missing or invalid. Please verify your API key in Settings > Secrets."
+        });
         return;
       }
-      console.error("[Server] Quick flag justification error:", error);
-      res.status(500).json({ error: "Failed to generate justification." });
+      if (rawMsg.includes("RESOURCE_EXHAUSTED") || error?.status === 429) {
+        res.status(429).json({
+          error: "Gemini API rate limit reached. Please retry shortly or configure a billing-enabled key in Settings > Secrets."
+        });
+        return;
+      }
+      res.status(500).json({ error: rawMsg });
     }
   });
 
-  app.use("/api", (_req, res) => {
-    res.status(404).json({ error: "API route not found." });
-  });
-
+  // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
-    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, "dist");
-    app.use(express.static(distDir));
-    app.use((req, res, next) => {
-      if (req.method !== "GET") {
-        next();
-        return;
-      }
-      res.sendFile(path.join(distDir, "index.html"));
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*all', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://0.0.0.0:${PORT}`);
+    console.log(`Server running on http://localhost:${PORT}`);
   });
 }
 
-startServer().catch((err) => {
-  console.error("Failed to start server:", err);
-  process.exit(1);
-});
+startServer();

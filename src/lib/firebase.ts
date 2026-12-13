@@ -1,300 +1,124 @@
-import { initializeApp } from "firebase/app";
+import { initializeApp } from 'firebase/app';
 import {
+  Auth,
+  getAuth,
   initializeAuth,
   indexedDBLocalPersistence,
   browserLocalPersistence,
   inMemoryPersistence,
-  GoogleAuthProvider,
-  signInWithPopup,
-  browserPopupRedirectResolver,
-  signOut,
-  onAuthStateChanged,
-  type User,
-} from "firebase/auth";
+  browserPopupRedirectResolver
+} from 'firebase/auth';
 import {
+  Firestore,
+  getFirestore,
   initializeFirestore,
   doc,
-  getDoc,
-  getDocFromServer,
-  setDoc,
-  serverTimestamp,
-  collection,
-  query,
-  where,
-  orderBy,
-  limit,
-  getDocs,
-} from "firebase/firestore";
-import firebaseConfig from "../../firebase-applet-config.json";
+  getDocFromServer
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
 
-export const app = initializeApp(firebaseConfig);
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 
-// Avoid eager popupRedirectResolver initialization to prevent background
-// auth/network-request-failed errors in restricted/iframe environments.
-export const auth = initializeAuth(app, {
-  persistence: [
-    indexedDBLocalPersistence,
-    browserLocalPersistence,
-    inMemoryPersistence,
-  ],
-});
+// Initialize Firestore targeting the provisioned database.
+// Force HTTP long-polling in browser environments to prevent WebChannel persistent
+// streams from stalling for 10s behind buffering proxies, VPNs, or sandboxed iframes.
+let dbInstance: Firestore;
+try {
+  if (typeof window !== 'undefined') {
+    dbInstance = initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 10 },
+        ignoreUndefinedProperties: true
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } else {
+    dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+} catch {
+  // Fallback if Firestore was already initialized (e.g., module reload)
+  dbInstance = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+}
+export const db = dbInstance;
+console.log(`Forensic Engine: Targeted datastore [${firebaseConfig.firestoreDatabaseId}] on project [${firebaseConfig.projectId}]`);
 
-// Use long-polling transport for resilient Firestore connectivity in iframe/proxied networks.
-export const db = initializeFirestore(
-  app,
-  {
-    experimentalForceLongPolling: true,
-    experimentalLongPollingOptions: { timeoutSeconds: 10 },
-    ignoreUndefinedProperties: true,
-  },
-  firebaseConfig.firestoreDatabaseId
-);
+// Initialize Auth without an eager popupRedirectResolver so Firebase does not
+// automatically open/ping the cross-origin __/auth/iframe on initial page load
+// (which causes auth/network-request-failed in sandboxed iframes or restricted networks).
+let authInstance: Auth;
+try {
+  authInstance = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence]
+  });
+} catch {
+  // Fallback if Auth was already initialized (e.g., module reload)
+  authInstance = getAuth(app);
+}
+export const auth = authInstance;
 
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: "select_account" });
+// Export resolver to be passed explicitly only when invoking signInWithPopup
+export const popupRedirectResolver = browserPopupRedirectResolver;
 
-if (typeof window !== "undefined") {
-  window.addEventListener("unhandledrejection", (event) => {
-    const code = (event.reason as { code?: string } | null)?.code;
-    const msg = String((event.reason as { message?: string } | null)?.message || "");
+// Guard against stray asynchronous PING_TIMEOUT rejections emitted inside
+// Firebase Auth's gapi.iframes helper when cross-origin auth iframes are blocked.
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason as { code?: string; name?: string; message?: string } | undefined;
     if (
-      code === "auth/network-request-failed" ||
-      msg.includes("auth/network-request-failed")
+      reason &&
+      reason.code === 'auth/network-request-failed' &&
+      (reason.name === 'FirebaseError' || String(reason.message || '').includes('auth/network-request-failed'))
     ) {
       event.preventDefault();
-      console.warn("[Firebase Auth] Suppressed transient network-request-failed rejection.");
+      console.warn('Forensic Engine: Firebase Auth cross-origin iframe/network request failed; continuing with local operator session.');
     }
   });
 }
 
-export enum OperationType {
-  CREATE = "create",
-  UPDATE = "update",
-  DELETE = "delete",
-  LIST = "list",
-  GET = "get",
-  WRITE = "write",
-}
-
-export interface FirestoreErrorInfo {
-  error: string;
-  operationType: OperationType;
-  path: string | null;
-  authInfo: {
-    userId: string | undefined;
-    email: string | null | undefined;
-    emailVerified: boolean | undefined;
-    isAnonymous: boolean | undefined;
-    tenantId: string | null | undefined;
-    providerInfo: {
-      providerId: string;
-      displayName: string | null;
-      email: string | null;
-      photoUrl: string | null;
-    }[];
-  };
-}
-
-export function handleFirestoreError(
-  error: unknown,
-  operationType: OperationType,
-  path: string | null
-): FirestoreErrorInfo {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData.map((provider) => ({
-          providerId: provider.providerId,
-          displayName: provider.displayName,
-          email: provider.email,
-          photoUrl: provider.photoURL,
-        })) || [],
-    },
-    operationType,
-    path,
-  };
-  console.warn("[Firestore Operation Diagnostic]", JSON.stringify(errInfo));
-  return errInfo;
-}
-
-export async function signInWithGoogle(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
-  return result.user;
-}
-
-export async function signOutUser(): Promise<void> {
-  await signOut(auth);
-}
-
-export async function syncUserProfile(user: User): Promise<void> {
-  if (!user.uid || !user.email) return;
-  const userRef = doc(db, "users", user.uid);
-  try {
-    const snap = await getDoc(userRef);
-    if (!snap.exists()) {
-      await setDoc(userRef, {
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName || user.email.split("@")[0] || "SOC Operator",
-        role: "analyst",
-        clearance: 3,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(
-        userRef,
-        {
-          displayName: user.displayName || snap.data()?.displayName || "SOC Operator",
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+// Connectivity Test with fast HTTPS reachability preflight so offline or
+// restricted networks do not stall Firestore's 10-second backend watchdog.
+async function testConnection() {
+  if (typeof window === 'undefined') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    console.warn('Forensic Engine: Browser offline; skipping Cloud Firestore connectivity probe.');
+    return;
   }
-}
 
-export async function persistAuditLogToFirestore(entry: {
-  id: string;
-  event: string;
-  severity: "INFO" | "WARNING" | "CRITICAL";
-  details: string;
-  source?: string;
-}): Promise<void> {
-  const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
-  const cleanId = entry.id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
-  const path = `audit_logs/${cleanId}`;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? window.setTimeout(() => controller.abort(), 4000) : null;
+
   try {
-    await setDoc(doc(db, "audit_logs", cleanId), {
-      id: cleanId,
-      ownerId: user.uid,
-      event: entry.event.slice(0, 200),
-      severity: entry.severity,
-      details: entry.details.slice(0, 2000),
-      source: (entry.source || "PLATFORM").slice(0, 80),
-      createdAt: serverTimestamp(),
+    const probeUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(firebaseConfig.firestoreDatabaseId)}/documents/test/connection?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+    const response = await fetch(probeUrl, {
+      method: 'GET',
+      signal: controller?.signal
     });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
-}
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
 
-export async function persistTransactionToFirestore(tx: {
-  id: string;
-  userId: string;
-  activityType: "transaction" | "login";
-  amount: number;
-  merchant: string;
-  merchantType?: string;
-  location?: string;
-  type?: string;
-  timestamp: number;
-  card?: string;
-  score: number;
-  status: "approved" | "flagged" | "blocked";
-  annotation?: string;
-  annotationNotes?: string;
-  ipAddress?: string;
-  device?: string;
-  os?: string;
-}): Promise<void> {
-  const user = auth.currentUser;
-  if (!user || !user.emailVerified) return;
-  const cleanId = tx.id.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 120);
-  const path = `transactions/${cleanId}`;
-  try {
-    const ref = doc(db, "transactions", cleanId);
-    const snap = await getDoc(ref);
-    if (!snap.exists()) {
-      await setDoc(ref, {
-        id: cleanId,
-        ownerId: user.uid,
-        userId: tx.userId.slice(0, 128),
-        activityType: tx.activityType,
-        amount: Math.max(0, Number(tx.amount) || 0),
-        merchant: tx.merchant.slice(0, 200),
-        merchantType: (tx.merchantType || "General").slice(0, 80),
-        location: (tx.location || "Unknown").slice(0, 160),
-        type: (tx.type || "e-Commerce").slice(0, 80),
-        timestamp: tx.timestamp,
-        card: (tx.card || "N/A").slice(0, 64),
-        score: Math.min(100, Math.max(0, Number(tx.score) || 0)),
-        status: tx.status,
-        ...(tx.annotation ? { annotation: tx.annotation.slice(0, 64) } : {}),
-        ...(tx.annotationNotes ? { annotationNotes: tx.annotationNotes.slice(0, 4000) } : {}),
-        ipAddress: (tx.ipAddress || "0.0.0.0").slice(0, 64),
-        device: (tx.device || "Unknown").slice(0, 120),
-        os: (tx.os || "Unknown").slice(0, 120),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(
-        ref,
-        {
-          status: tx.status,
-          ...(tx.annotation ? { annotation: tx.annotation.slice(0, 64) } : {}),
-          ...(tx.annotationNotes !== undefined
-            ? { annotationNotes: tx.annotationNotes.slice(0, 4000) }
-            : {}),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+    // HTTP 200, 403 (rules), or 404 (doc doesn't exist yet) confirms backend reachability.
+    if (response.status === 400) {
+      console.warn(`Forensic Engine: Firestore configuration check returned HTTP 400 for database [${firebaseConfig.firestoreDatabaseId}].`);
+      return;
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+  } catch {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+    console.warn('Forensic Engine: Cloud Firestore endpoint unreachable from this network; continuing in local operator mode.');
+    return;
   }
-}
 
-export async function fetchOperatorTransactions(): Promise<Record<string, unknown>[]> {
-  const user = auth.currentUser;
-  if (!user) return [];
   try {
-    const q = query(
-      collection(db, "transactions"),
-      where("ownerId", "==", user.uid),
-      orderBy("timestamp", "desc"),
-      limit(50)
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map((d) => d.data() as Record<string, unknown>);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, "transactions");
-    return [];
-  }
-}
-
-export async function testConnection(): Promise<boolean> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    await fetch(
-      `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`,
-      { method: "HEAD", mode: "no-cors", signal: controller.signal }
-    );
-    clearTimeout(timer);
-    await getDocFromServer(doc(db, "_health", "ping"));
-    return true;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.toLowerCase().includes("offline") || message.includes("AbortError")) {
-      console.warn("[Firebase] Firestore backend unreachable; operating in resilient offline cache mode.");
-      return false;
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('the client is offline') || msg.includes('unavailable')) {
+      console.warn('Forensic Engine: Cloud Firestore transport unavailable; continuing in offline/local mode until connectivity is restored.');
     }
-    // Permission denied on _health/ping still proves the backend responded normally!
-    return true;
   }
 }
 
-export { onAuthStateChanged };
-export type { User };
+void testConnection();
+
+export default app;

@@ -1,52 +1,254 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DEFINE A+ AI FRAUD DETECTION SYSTEM</title>
-    <meta name="description" content="A high-performance real-time fraud detection and enterprise SIEM platform powered by Define A+ AI. Analyzes transaction patterns, monitors multi-source defense telemetry, and provides AI-driven forensic analysis.">
-    <meta property="og:title" content="DEFINE A+ AI FRAUD DETECTION SYSTEM">
-    <meta property="og:description" content="Real-time fraud detection, enterprise SIEM correlation, threat hunting, and AI-driven forensic analysis.">
+    <title>Define A+ AI - Fraud Detection System</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#ecfdf5',
+                500: '#10b981',
+                600: '#059669'
+              }
+            }
+          }
+        }
+      };
+      // Pre-evaluate theme before render to eliminate flash
+      try {
+        const savedTheme = localStorage.getItem('define_ai_platform_theme');
+        if (savedTheme === 'light' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.classList.add('light');
+          document.documentElement.setAttribute('data-theme', 'light');
+        } else {
+          document.documentElement.classList.add('dark');
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #0a0a0c;
+            background-color: #0f172a;
             color: #e2e8f0;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
         .font-mono {
             font-family: 'JetBrains Mono', monospace;
         }
-        html.light-theme body {
-            background-color: #f8fafc;
-            color: #0f172a;
-            filter: invert(0.92) hue-rotate(180deg);
-        }
-        html.light-theme img,
-        html.light-theme svg {
-            filter: invert(0.08);
-        }
+        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.04);
+            background: rgba(255, 255, 255, 0.05);
         }
         ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.15);
             border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* ==========================================================================
+           LIGHT THEME ENGINE - ENTERPRISE HIGH-CONTRAST PALETTE
+           ========================================================================== */
+        html.light body,
+        html.light,
+        .theme-light {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+
+        /* Main App Backgrounds */
+        html.light .bg-\[\#0a0a0c\],
+        html.light .bg-\[\#09090c\],
+        html.light .bg-\[\#0b0f19\],
+        html.light .bg-\[\#070b14\],
+        html.light .bg-\[\#06080e\],
+        html.light .bg-\[\#0d111c\],
+        html.light .bg-slate-950 {
+            background-color: #f8fafc !important;
+        }
+
+        /* Headers and Sticky Navbars */
+        html.light header.sticky,
+        html.light header {
+            background-color: rgba(255, 255, 255, 0.94) !important;
+            border-bottom-color: #e2e8f0 !important;
+            box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.06) !important;
+        }
+
+        html.light nav.sticky,
+        html.light nav[aria-label="Threat Defense & System Navigation"] {
+            background-color: rgba(248, 250, 252, 0.95) !important;
+            border-bottom-color: #e2e8f0 !important;
+            box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.04) !important;
+        }
+
+        /* Cards, Panels, Drawers and Containers */
+        html.light .bg-white\/5,
+        html.light .bg-white\/10,
+        html.light .bg-white\/\[0\.02\],
+        html.light .bg-white\/\[0\.03\],
+        html.light .bg-white\/\[0\.05\],
+        html.light .bg-white\/\[0\.08\],
+        html.light .bg-\[\#151518\] {
+            background-color: #ffffff !important;
+            border-color: #e2e8f0 !important;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.02) !important;
+        }
+
+        /* Deep Inset Boxes & Code / Terminal Panels */
+        html.light .bg-black\/60,
+        html.light .bg-black\/50,
+        html.light .bg-black\/40,
+        html.light .bg-black\/30,
+        html.light .bg-black\/20 {
+            background-color: #f1f5f9 !important;
+            border-color: #cbd5e1 !important;
+        }
+
+        /* Hover States for Cards & List Items */
+        html.light .hover\:bg-white\/5:hover,
+        html.light .hover\:bg-white\/10:hover,
+        html.light .hover\:bg-white\/15:hover,
+        html.light .hover\:bg-white\/\[0\.08\]:hover {
+            background-color: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+        }
+
+        /* General Borders */
+        html.light .border-white\/5,
+        html.light .border-white\/10,
+        html.light .border-white\/15,
+        html.light .border-white\/20,
+        html.light .border-white\/30 {
+            border-color: #e2e8f0 !important;
+        }
+
+        /* Text Contrast & Readability in Light Mode */
+        html.light .text-white {
+            color: #0f172a !important;
+        }
+        html.light .text-slate-100,
+        html.light .text-slate-200,
+        html.light .text-slate-300 {
+            color: #1e293b !important;
+        }
+        html.light .text-slate-400 {
+            color: #475569 !important;
+        }
+        html.light .text-slate-500 {
+            color: #64748b !important;
+        }
+        html.light .text-slate-600 {
+            color: #475569 !important;
+        }
+
+        /* Status Badge Colors with high-contrast text */
+        html.light .text-emerald-400 {
+            color: #047857 !important;
+        }
+        html.light .text-rose-400 {
+            color: #be123c !important;
+        }
+        html.light .text-amber-400 {
+            color: #b45309 !important;
+        }
+        html.light .text-blue-400 {
+            color: #1d4ed8 !important;
+        }
+        html.light .text-purple-400 {
+            color: #6d28d9 !important;
+        }
+
+        /* Inputs, Textareas, and Dropdown selects */
+        html.light input,
+        html.light textarea,
+        html.light select {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
+        }
+        html.light input::placeholder,
+        html.light textarea::placeholder {
+            color: #94a3b8 !important;
+        }
+
+        /* Preserve Solid Action Button Text Contrast */
+        html.light .bg-emerald-500,
+        html.light .bg-emerald-400 {
+            color: #000000 !important;
+        }
+        html.light .bg-emerald-500 *,
+        html.light .bg-emerald-400 * {
+            color: #000000 !important;
+        }
+
+        html.light .bg-blue-600,
+        html.light .bg-blue-500,
+        html.light .bg-rose-500,
+        html.light .bg-rose-600,
+        html.light .bg-indigo-600,
+        html.light .bg-purple-600 {
+            color: #ffffff !important;
+        }
+        html.light .bg-blue-600 *,
+        html.light .bg-blue-500 *,
+        html.light .bg-rose-500 *,
+        html.light .bg-rose-600 *,
+        html.light .bg-indigo-600 *,
+        html.light .bg-purple-600 * {
+            color: #ffffff !important;
+        }
+
+        /* Light Mode Scrollbars */
+        html.light ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        html.light ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        html.light ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Modals and Lightboxes */
+        html.light .bg-\[\#0b0f19\],
+        html.light .bg-\[\#070b14\] {
+            background-color: #ffffff !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
         }
     </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0",
+    "lucide-react": "https://esm.sh/lucide-react@^0.561.0",
+    "recharts": "https://esm.sh/recharts@^3.6.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
 </head>
 <body>
     <div id="root"></div>
-    <script type="module" src="/index.tsx"></script>
+<script type="module" src="/index.tsx"></script>
 </body>
 </html>
