@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 256;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn();
+    }
+
+    // Connectivity health check paths
+    match /system/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /test/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // Collection: analysts
+    function isValidAnalyst(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 256)) &&
+             (!('role' in data) || (data.role is string && data.role.size() <= 64)) &&
+             (!('clearance' in data) || (data.clearance is number && data.clearance >= 0 && data.clearance <= 10));
+    }
+
+    match /analysts/{analystId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(analystId) && isValidAnalyst(incoming());
+      allow delete: if isSignedIn() && isValidId(analystId);
+    }
+
+    // Collection: transactions
+    function isValidTransaction(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('amount' in data) || data.amount is number) &&
+             (!('score' in data) || data.score is number) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 64));
+    }
+
+    match /transactions/{transactionId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(transactionId) && isValidTransaction(incoming());
+      allow delete: if isSignedIn() && isValidId(transactionId);
+    }
+
+    // Collection: cases
+    function isValidCase(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 64));
+    }
+
+    match /cases/{caseId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(caseId) && isValidCase(incoming());
+      allow delete: if isSignedIn() && isValidId(caseId);
+    }
+
+    // Collection: security_logs
+    function isValidSecurityLog(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('event' in data) || (data.event is string && data.event.size() <= 256)) &&
+             (!('severity' in data) || (data.severity is string && data.severity.size() <= 64)) &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 65536)) &&
+             (!('timestamp' in data) || data.timestamp is number);
+    }
+
+    match /security_logs/{logId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(logId) && isValidSecurityLog(incoming());
+      allow delete: if isSignedIn() && isValidId(logId);
+    }
+
+    // Collection: csv_batches
+    function isValidCsvBatch(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('filename' in data) || (data.filename is string && data.filename.size() <= 512)) &&
+             (!('timestamp' in data) || data.timestamp is number) &&
+             (!('recordCount' in data) || data.recordCount is number) &&
+             (!('analystId' in data) || (data.analystId is string && data.analystId.size() <= 128));
+    }
+
+    match /csv_batches/{batchId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(batchId) && isValidCsvBatch(incoming());
+      allow delete: if isSignedIn() && isValidId(batchId);
+    }
+
+    // Collection: aml_cases
+    function isValidAmlCase(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
+             (!('userName' in data) || (data.userName is string && data.userName.size() <= 256)) &&
+             (!('riskLevel' in data) || (data.riskLevel is string && data.riskLevel.size() <= 64)) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 64));
+    }
+
+    match /aml_cases/{amlCaseId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(amlCaseId) && isValidAmlCase(incoming());
+      allow delete: if isSignedIn() && isValidId(amlCaseId);
+    }
+
+    // Collection: settings_audit_logs
+    function isValidSettingsAuditLog(data) {
+      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
+             (!('timestamp' in data) || data.timestamp is number) &&
+             (!('settingCategory' in data) || (data.settingCategory is string && data.settingCategory.size() <= 256)) &&
+             (!('settingKey' in data) || (data.settingKey is string && data.settingKey.size() <= 256)) &&
+             (!('settingName' in data) || (data.settingName is string && data.settingName.size() <= 256));
+    }
+
+    match /settings_audit_logs/{logId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(logId) && isValidSettingsAuditLog(incoming());
+      allow delete: if isSignedIn() && isValidId(logId);
+    }
+  }
+}
