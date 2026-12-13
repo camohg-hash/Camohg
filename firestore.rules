@@ -2,136 +2,336 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Global Safety Net: Default-deny catch-all
-    match /{document=**} {
-      allow read, write: if false;
-    }
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: analysts/{analystId}
+    // Document ID: Firebase Auth UID (or admin-provisioned operator ID)
+    // Fields:
+    //   - id: string (required, immutable, matches document ID)
+    //   - name: string (required, 1..120 chars)
+    //   - role: string (required, 'analyst' | 'auditor' | 'administrator')
+    //   - clearance: number (required, 1..5)
+    //   - roleLabel, avatarColor, sessionToken, email, createdAt, updatedAt: optional strings
+    //   - location: optional map
+    //   - groupIds: optional list (<= 50 items)
+    //
+    // Collection: transactions/{transactionId}
+    // Fields:
+    //   - id: string (required, immutable, matches document ID)
+    //   - userId: string (required, immutable)
+    //   - analystId: string (required, immutable, owner UID)
+    //   - activityType: string (required, 'transaction' | 'login')
+    //   - amount: number (required, immutable, >= 0)
+    //   - merchant: string (required, 1..200 chars)
+    //   - score: number (required, immutable, 0..100)
+    //   - status: string (required, 'approved' | 'flagged' | 'blocked')
+    //   - timestamp: number (required, immutable)
+    //   - reasons: optional list (<= 50 items)
+    //   - annotation, annotationNotes, batchId, batchName, etc.: optional
+    //
+    // Collection: cases/{caseId}
+    // Fields:
+    //   - id: string (required, immutable, matches document ID)
+    //   - transactionId: string (required, immutable)
+    //   - ownerId: string (required, immutable, owner UID)
+    //   - status: string (required, 'open' | 'in_progress' | 'resolved' | 'escalated')
+    //   - openedAt: number (required, immutable)
+    //   - updatedAt: number (required)
+    //   - assignedTo, assignedGroupId, integrityHash: optional strings
+    //   - evidence, notes: optional lists (<= 100 items)
+    //   - aiAnalysis: optional map
+    //
+    // Collection: security_logs/{logId}
+    // Fields:
+    //   - id: string (required, immutable, matches document ID)
+    //   - analystId: string (required, immutable, owner UID)
+    //   - timestamp: number (required)
+    //   - event: string (required, 1..120 chars)
+    //   - severity: string (required, 'INFO' | 'WARNING' | 'CRITICAL')
+    //   - details: string (required, 1..2000 chars)
+    //   - ipAddress, analystName: optional strings
+    //
+    // Collection: csv_batches/{batchId}
+    // Fields:
+    //   - id: string (required, immutable, matches document ID)
+    //   - filename: string (required, 1..255 chars)
+    //   - timestamp: number (required)
+    //   - recordCount: number (required, >= 0)
+    //   - analystId: string (required, immutable, owner UID)
+    //
+    // Collection: aml_cases/{amlCaseId}
+    // Fields:
+    //   - id: string (required, immutable, matches document ID)
+    //   - userId: string (required, immutable)
+    //   - userName: string (required, 1..200 chars)
+    //   - riskLevel: string (required, 'Low' | 'Medium' | 'High' | 'Critical')
+    //   - status: string (required, 'Pending' | 'Flagged' | 'SAR Filed' | 'Cleared' | 'Under Investigation')
+    //   - detectedAt: number (required, immutable)
+    //   - updatedAt: number (required)
+    //   - assignedAnalyst: string (required, immutable, owner UID)
+    //   - totalVolume, transactionCount: required numbers (>= 0)
+    //   - pepStatus, sanctionMatch: required booleans
+    //   - indicators, notes, flowRoutes: optional lists
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 256;
-    }
-
-    function incoming() {
-      return request.resource.data;
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function isAdmin() {
-      return isSignedIn();
+      return isSignedIn() && (
+        (exists(/databases/$(database)/documents/analysts/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/analysts/$(request.auth.uid)).data.role == 'administrator') ||
+        (request.auth.token.email != null &&
+         request.auth.token.email.lower() == 'camohg@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
     }
 
-    // Connectivity health check paths
-    match /system/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+    function isValidId(docId) {
+      return docId is string && docId.size() >= 1 && docId.size() <= 128 &&
+             !docId.matches('.*(/|\\.\\.).*');
     }
 
-    match /test/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    // Collection: analysts
-    function isValidAnalyst(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('name' in data) || (data.name is string && data.name.size() <= 256)) &&
-             (!('role' in data) || (data.role is string && data.role.size() <= 64)) &&
-             (!('clearance' in data) || (data.clearance is number && data.clearance >= 0 && data.clearance <= 10));
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
     }
 
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAnalyst(data, analystId) {
+      return data.keys().hasAll(['id', 'name', 'role', 'clearance']) &&
+             data.keys().hasOnly([
+               'id', 'name', 'role', 'roleLabel', 'clearance', 'avatarColor',
+               'location', 'sessionToken', 'groupIds', 'email', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id == analystId &&
+             isValidString(data.name, 1, 120) &&
+             data.role in ['analyst', 'auditor', 'administrator'] &&
+             data.clearance is number && data.clearance >= 1 && data.clearance <= 5 &&
+             isOptionalString(data, 'roleLabel', 120) &&
+             isOptionalString(data, 'avatarColor', 120) &&
+             isOptionalString(data, 'sessionToken', 256) &&
+             isOptionalString(data, 'email', 256) &&
+             (!('groupIds' in data) || (data.groupIds is list && data.groupIds.size() <= 50)) &&
+             (!('location' in data) || data.location is map);
+    }
+
+    function isValidTransaction(data, transactionId) {
+      return data.keys().hasAll([
+               'id', 'userId', 'analystId', 'activityType', 'amount',
+               'merchant', 'score', 'status', 'timestamp'
+             ]) &&
+             data.id == transactionId &&
+             isValidString(data.userId, 1, 128) &&
+             isValidString(data.analystId, 1, 128) &&
+             data.activityType in ['transaction', 'login'] &&
+             data.amount is number && data.amount >= 0 && data.amount <= 1000000000 &&
+             isValidString(data.merchant, 1, 200) &&
+             data.score is number && data.score >= 0 && data.score <= 100 &&
+             data.status in ['approved', 'flagged', 'blocked'] &&
+             data.timestamp is number && data.timestamp > 0 &&
+             isOptionalString(data, 'annotation', 100) &&
+             isOptionalString(data, 'annotationNotes', 5000) &&
+             isOptionalString(data, 'batchId', 128) &&
+             isOptionalString(data, 'batchName', 255) &&
+             (!('reasons' in data) || (data.reasons is list && data.reasons.size() <= 50)) &&
+             data.keys().size() <= 45;
+    }
+
+    function isValidCase(data, caseId) {
+      return data.keys().hasAll(['id', 'transactionId', 'ownerId', 'status', 'openedAt', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'id', 'transactionId', 'ownerId', 'status', 'assignedTo',
+               'assignedGroupId', 'openedAt', 'updatedAt', 'evidence',
+               'notes', 'integrityHash', 'aiAnalysis'
+             ]) &&
+             data.id == caseId &&
+             isValidString(data.transactionId, 1, 128) &&
+             isValidString(data.ownerId, 1, 128) &&
+             data.status in ['open', 'in_progress', 'resolved', 'escalated'] &&
+             data.openedAt is number && data.openedAt > 0 &&
+             data.updatedAt is number && data.updatedAt >= data.openedAt &&
+             isOptionalString(data, 'assignedTo', 128) &&
+             isOptionalString(data, 'assignedGroupId', 128) &&
+             isOptionalString(data, 'integrityHash', 256) &&
+             (!('evidence' in data) || (data.evidence is list && data.evidence.size() <= 100)) &&
+             (!('notes' in data) || (data.notes is list && data.notes.size() <= 200)) &&
+             (!('aiAnalysis' in data) || data.aiAnalysis is map);
+    }
+
+    function isValidSecurityLog(data, logId) {
+      return data.keys().hasAll(['id', 'timestamp', 'event', 'severity', 'details', 'analystId']) &&
+             data.keys().hasOnly([
+               'id', 'timestamp', 'event', 'severity', 'details',
+               'analystId', 'analystName', 'ipAddress'
+             ]) &&
+             data.id == logId &&
+             data.timestamp is number && data.timestamp > 0 &&
+             isValidString(data.event, 1, 120) &&
+             data.severity in ['INFO', 'WARNING', 'CRITICAL'] &&
+             isValidString(data.details, 1, 2000) &&
+             isValidString(data.analystId, 1, 128) &&
+             isOptionalString(data, 'analystName', 120) &&
+             isOptionalString(data, 'ipAddress', 64);
+    }
+
+    function isValidCsvBatch(data, batchId) {
+      return data.keys().hasAll(['id', 'filename', 'timestamp', 'recordCount', 'analystId']) &&
+             data.keys().hasOnly(['id', 'filename', 'timestamp', 'recordCount', 'analystId']) &&
+             data.id == batchId &&
+             isValidString(data.filename, 1, 255) &&
+             data.timestamp is number && data.timestamp > 0 &&
+             data.recordCount is number && data.recordCount >= 0 && data.recordCount <= 100000 &&
+             isValidString(data.analystId, 1, 128);
+    }
+
+    function isValidAmlCase(data, amlCaseId) {
+      return data.keys().hasAll([
+               'id', 'userId', 'userName', 'riskLevel', 'status',
+               'detectedAt', 'updatedAt', 'assignedAnalyst',
+               'totalVolume', 'transactionCount', 'pepStatus', 'sanctionMatch'
+             ]) &&
+             data.keys().hasOnly([
+               'id', 'userId', 'userName', 'riskLevel', 'status',
+               'detectedAt', 'updatedAt', 'assignedAnalyst', 'indicators',
+               'totalVolume', 'transactionCount', 'notes', 'pepStatus',
+               'sanctionMatch', 'flowRoutes'
+             ]) &&
+             data.id == amlCaseId &&
+             isValidString(data.userId, 1, 128) &&
+             isValidString(data.userName, 1, 200) &&
+             data.riskLevel in ['Low', 'Medium', 'High', 'Critical'] &&
+             data.status in ['Pending', 'Flagged', 'SAR Filed', 'Cleared', 'Under Investigation'] &&
+             data.detectedAt is number && data.detectedAt > 0 &&
+             data.updatedAt is number && data.updatedAt > 0 &&
+             isValidString(data.assignedAnalyst, 1, 128) &&
+             data.totalVolume is number && data.totalVolume >= 0 &&
+             data.transactionCount is number && data.transactionCount >= 0 &&
+             data.pepStatus is bool &&
+             data.sanctionMatch is bool &&
+             (!('indicators' in data) || (data.indicators is list && data.indicators.size() <= 50)) &&
+             (!('notes' in data) || (data.notes is list && data.notes.size() <= 200)) &&
+             (!('flowRoutes' in data) || (data.flowRoutes is list && data.flowRoutes.size() <= 50));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Analysts: Owner can read/create/update own non-privileged profile; Admins have full management access
     match /analysts/{analystId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(analystId) && isValidAnalyst(incoming());
-      allow delete: if isSignedIn() && isValidId(analystId);
+      allow get: if isSignedIn() && (isOwner(analystId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(analystId) &&
+                    isValidAnalyst(request.resource.data, analystId) &&
+                    ((isOwner(analystId) && request.resource.data.role == 'analyst' && request.resource.data.clearance <= 2) ||
+                     isAdmin());
+      allow update: if isSignedIn() && isValidId(analystId) &&
+                    isValidAnalyst(request.resource.data, analystId) &&
+                    request.resource.data.id == resource.data.id &&
+                    ((isOwner(analystId) &&
+                      request.resource.data.role == resource.data.role &&
+                      request.resource.data.clearance == resource.data.clearance) ||
+                     isAdmin());
+      allow delete: if isAdmin();
     }
 
-    // Collection: transactions
-    function isValidTransaction(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('amount' in data) || data.amount is number) &&
-             (!('score' in data) || data.score is number) &&
-             (!('status' in data) || (data.status is string && data.status.size() <= 64));
-    }
-
+    // Transactions: Scoped to owning analyst (or admin); immutable financial/risk metrics on update
     match /transactions/{transactionId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(transactionId) && isValidTransaction(incoming());
-      allow delete: if isSignedIn() && isValidId(transactionId);
+      allow get: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(transactionId) &&
+                    isValidTransaction(request.resource.data, transactionId) &&
+                    request.resource.data.analystId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(transactionId) &&
+                    (resource.data.analystId == request.auth.uid || isAdmin()) &&
+                    isValidTransaction(request.resource.data, transactionId) &&
+                    request.resource.data.id == resource.data.id &&
+                    request.resource.data.analystId == resource.data.analystId &&
+                    request.resource.data.userId == resource.data.userId &&
+                    request.resource.data.amount == resource.data.amount &&
+                    request.resource.data.score == resource.data.score &&
+                    request.resource.data.timestamp == resource.data.timestamp;
+      allow delete: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
     }
 
-    // Collection: cases
-    function isValidCase(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('status' in data) || (data.status is string && data.status.size() <= 64));
-    }
-
+    // Cases: Scoped to owning analyst (or admin); immutable id/ownerId/transactionId/openedAt
     match /cases/{caseId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(caseId) && isValidCase(incoming());
-      allow delete: if isSignedIn() && isValidId(caseId);
+      allow get: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(caseId) &&
+                    isValidCase(request.resource.data, caseId) &&
+                    request.resource.data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(caseId) &&
+                    (resource.data.ownerId == request.auth.uid || isAdmin()) &&
+                    isValidCase(request.resource.data, caseId) &&
+                    request.resource.data.id == resource.data.id &&
+                    request.resource.data.ownerId == resource.data.ownerId &&
+                    request.resource.data.transactionId == resource.data.transactionId &&
+                    request.resource.data.openedAt == resource.data.openedAt;
+      allow delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
     }
 
-    // Collection: security_logs
-    function isValidSecurityLog(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('event' in data) || (data.event is string && data.event.size() <= 256)) &&
-             (!('severity' in data) || (data.severity is string && data.severity.size() <= 64)) &&
-             (!('details' in data) || (data.details is string && data.details.size() <= 65536)) &&
-             (!('timestamp' in data) || data.timestamp is number);
-    }
-
+    // Security Logs: Append-only audit logs scoped to owning analyst (or admin)
     match /security_logs/{logId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(logId) && isValidSecurityLog(incoming());
-      allow delete: if isSignedIn() && isValidId(logId);
+      allow get: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(logId) &&
+                    isValidSecurityLog(request.resource.data, logId) &&
+                    request.resource.data.analystId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
-    // Collection: csv_batches
-    function isValidCsvBatch(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('filename' in data) || (data.filename is string && data.filename.size() <= 512)) &&
-             (!('timestamp' in data) || data.timestamp is number) &&
-             (!('recordCount' in data) || data.recordCount is number) &&
-             (!('analystId' in data) || (data.analystId is string && data.analystId.size() <= 128));
-    }
-
+    // CSV Batches: Scoped to owning analyst (or admin)
     match /csv_batches/{batchId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(batchId) && isValidCsvBatch(incoming());
-      allow delete: if isSignedIn() && isValidId(batchId);
+      allow get: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(batchId) &&
+                    isValidCsvBatch(request.resource.data, batchId) &&
+                    request.resource.data.analystId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && (resource.data.analystId == request.auth.uid || isAdmin());
     }
 
-    // Collection: aml_cases
-    function isValidAmlCase(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
-             (!('userName' in data) || (data.userName is string && data.userName.size() <= 256)) &&
-             (!('riskLevel' in data) || (data.riskLevel is string && data.riskLevel.size() <= 64)) &&
-             (!('status' in data) || (data.status is string && data.status.size() <= 64));
-    }
-
+    // AML Cases: Scoped to assigned analyst (or admin)
     match /aml_cases/{amlCaseId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(amlCaseId) && isValidAmlCase(incoming());
-      allow delete: if isSignedIn() && isValidId(amlCaseId);
+      allow get: if isSignedIn() && (resource.data.assignedAnalyst == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.assignedAnalyst == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(amlCaseId) &&
+                    isValidAmlCase(request.resource.data, amlCaseId) &&
+                    request.resource.data.assignedAnalyst == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(amlCaseId) &&
+                    (resource.data.assignedAnalyst == request.auth.uid || isAdmin()) &&
+                    isValidAmlCase(request.resource.data, amlCaseId) &&
+                    request.resource.data.id == resource.data.id &&
+                    request.resource.data.userId == resource.data.userId &&
+                    request.resource.data.detectedAt == resource.data.detectedAt &&
+                    request.resource.data.assignedAnalyst == resource.data.assignedAnalyst;
+      allow delete: if isAdmin();
     }
 
-    // Collection: settings_audit_logs
-    function isValidSettingsAuditLog(data) {
-      return (!('id' in data) || (data.id is string && data.id.size() <= 128)) &&
-             (!('timestamp' in data) || data.timestamp is number) &&
-             (!('settingCategory' in data) || (data.settingCategory is string && data.settingCategory.size() <= 256)) &&
-             (!('settingKey' in data) || (data.settingKey is string && data.settingKey.size() <= 256)) &&
-             (!('settingName' in data) || (data.settingName is string && data.settingName.size() <= 256));
-    }
-
-    match /settings_audit_logs/{logId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(logId) && isValidSettingsAuditLog(incoming());
-      allow delete: if isSignedIn() && isValidId(logId);
+    // Default deny for any unmatched collections or subcollections
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

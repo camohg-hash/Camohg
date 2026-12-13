@@ -69,7 +69,6 @@ export interface Transaction {
 
 export enum Role {
   ANALYST = 'analyst',
-  SENIOR_ANALYST = 'senior_analyst',
   AUDITOR = 'auditor',
   ADMIN = 'administrator'
 }
@@ -87,8 +86,6 @@ export interface Analyst {
   id: string;
   name: string;
   role: Role;
-  roleLabel?: string;
-  title?: string;
   clearance: number;
   location: {
     city: string;
@@ -99,55 +96,6 @@ export interface Analyst {
   groupIds?: string[]; // IDs of groups this analyst belongs to
 }
 
-export const isSeniorAnalyst = (analyst: Analyst | null | undefined): boolean => {
-  if (!analyst) return false;
-  if (analyst.role === Role.ADMIN || (analyst.role as string) === 'ADMIN' || (analyst.role as string) === 'admin') {
-    return true;
-  }
-  if (analyst.role === Role.SENIOR_ANALYST || (analyst.role as string) === 'senior_analyst') {
-    return true;
-  }
-  const label = (analyst.roleLabel || '').toLowerCase();
-  const name = (analyst.name || '').toLowerCase();
-  const title = (analyst.title || '').toLowerCase();
-  if (label.includes('senior') || name.includes('senior') || title.includes('senior') || label.includes('admin') || title.includes('admin')) {
-    return true;
-  }
-  if (analyst.clearance >= 4) {
-    return true;
-  }
-  return false;
-};
-
-export const ADMIN_SPACE_ALLOWLIST = ['Camohg 1', 'Camohg 2', 'Camohg 3'] as const;
-
-export const isAuthorizedForAdminSpace = (
-  analyst: Analyst | null | undefined
-): boolean => {
-  if (!analyst) return false;
-  const normalizedName = (analyst.name || '').trim().toLowerCase();
-  const normalizedId = (analyst.id || '').trim().toLowerCase();
-
-  const allowedNames = new Set(['camohg 1', 'camohg 2', 'camohg 3']);
-  const allowedIds = new Set([
-    'camohg1@gmail.com',
-    'camohg2@gmail.com',
-    'camohg3@gmail.com',
-    'an-admin',
-    'an-audit',
-    'an-sr-analyst'
-  ]);
-
-  if (allowedNames.has(normalizedName)) {
-    return true;
-  }
-  // If id matches one of the three Camohg accounts AND name hasn't been switched to a different non-Camohg agent
-  if (allowedIds.has(normalizedId) && normalizedName.startsWith('camohg')) {
-    return true;
-  }
-  return false;
-};
-
 export interface SecurityLog {
   id: string;
   timestamp: number;
@@ -156,29 +104,6 @@ export interface SecurityLog {
   analystId?: string;
   details: string;
   ipAddress?: string;
-  settingKey?: string;
-  previousValue?: string;
-  newValue?: string;
-}
-
-export type SettingsAuditEventType = 'READ_ONLY' | 'MODIFICATION';
-
-export interface SettingsAuditLog {
-  id: string;
-  timestamp: number;
-  settingCategory: string;
-  settingKey: string;
-  settingName: string;
-  previousValue: string;
-  newValue: string;
-  severity: 'INFO' | 'WARNING' | 'CRITICAL';
-  analystId: string;
-  analystName?: string;
-  analystRole?: string;
-  reason?: string;
-  ipAddress?: string;
-  integrityHash?: string;
-  actionType?: SettingsAuditEventType;
 }
 
 export interface SecurityAlert {
@@ -270,6 +195,7 @@ export interface Case {
   id: string;
   transactionId: string;
   status: CaseStatus;
+  ownerId?: string; // Authenticated UID of the case creator/owner
   assignedTo?: string; // Analyst ID
   assignedGroupId?: string; // ID of the group this case is assigned to
   openedAt: number;
@@ -518,197 +444,5 @@ export interface FraudPatternStats {
   totalAtRiskVolume: number;
   averageConfidence: number;
   criticalTtpCount: number;
-}
-
-export interface PatternDriftMetric {
-  metricName: string;
-  baselineValue: number;
-  current24hValue: number;
-  changePercentage: number;
-  deviationLevel: 'Normal' | 'Moderate' | 'Severe';
-  unit: string;
-  description: string;
-}
-
-export interface PatternDriftAnalysis {
-  timestamp: number;
-  overallDriftScore: number;
-  driftStatus: 'Stable' | 'Minor Drift' | 'Significant Drift' | 'Critical Anomaly';
-  hasAlertTriggered: boolean;
-  alertSeverity: 'INFO' | 'WARNING' | 'CRITICAL';
-  metrics: PatternDriftMetric[];
-  rootCauseAnalysis: string;
-  recommendedInterdictions: string[];
-  baselineWindowDays: number;
-  comparisonWindowHours: number;
-  sampleCount24h: number;
-  sampleCountBaseline: number;
-}
-
-export interface ImpactForecastResult {
-  patternId: string;
-  ttpCode: string;
-  patternName: string;
-  timeHorizonDays: number;
-  predictedLossUSD: {
-    day1: number;
-    day7: number;
-    day30: number;
-    day90: number;
-  };
-  compoundingMultiplier: number;
-  victimAccountExposures: {
-    current: number;
-    projected30d: number;
-  };
-  lossBreakdown: {
-    directFraudLosses: number;
-    chargebackAndInterchangeFees: number;
-    regulatoryNonComplianceFines: number;
-    customerChurnAndBrandDamage: number;
-  };
-  historicalCorrelation: {
-    matchedCaseIds: string[];
-    similarityScore: number;
-    historicalAverageLossPerCase: number;
-    insightSummary: string;
-  };
-  riskEscalationStage: 'Initial Probing' | 'Active Botnet Expansion' | 'Mass Liquidity Drain' | 'Critical Systemic Breach';
-  recommendedInterdictions: {
-    action: string;
-    immediateSavingsUSD: number;
-    implementationDifficulty: 'Low' | 'Medium' | 'High';
-  }[];
-  aiReasoningText: string;
-}
-
-export type FeatureStorePlatform = 'Feast' | 'Tecton' | 'Hybrid';
-
-export interface FeatureField {
-  name: string;
-  type: 'INT64' | 'FLOAT' | 'STRING' | 'VECTOR' | 'BOOL';
-  description: string;
-  freshnessSlaMinutes: number;
-  encrypted: boolean;
-  sampleValue?: string | number;
-}
-
-export interface FeatureValidationRule {
-  ruleId: string;
-  type: 'range' | 'not_null' | 'drift_bound' | 'distribution' | 'format';
-  name: string;
-  status: 'Passed' | 'Violated' | 'Warning';
-  details: string;
-  threshold?: string;
-}
-
-export interface FeatureViewDefinition {
-  id: string;
-  name: string;
-  platform: 'Feast' | 'Tecton';
-  entity: 'user_id' | 'merchant_id' | 'card_pan' | 'ip_address' | 'device_id';
-  category: 'Velocity & Aggregations' | 'Behavioral & Profile' | 'Network & Geo' | 'ML Embeddings';
-  features: FeatureField[];
-  sourceType: 'Stream' | 'Batch' | 'OnDemand';
-  streamSource: string;
-  onlineStore: 'Redis Cluster (AES-256)' | 'Bigtable (CMEK)' | 'DynamoDB';
-  offlineStore: 'Parquet / Lakehouse' | 'Snowflake' | 'BigQuery';
-  freshnessStatus: 'Fresh' | 'Degraded' | 'Lagging' | 'Quarantined';
-  currentLagSeconds: number;
-  throughputPerSec: number;
-  materializationSchedule: string;
-  lastMaterialized: number;
-  validationRules: FeatureValidationRule[];
-  isQuarantined: boolean;
-  pointInTimeCorrect: boolean;
-  aggregationWindows?: string[];
-}
-
-export interface DataPipelineSecurityPolicy {
-  id: string;
-  name: string;
-  category: 'Anti-Poisoning' | 'Point-In-Time Correctness' | 'Schema Guard' | 'Freshness SLA' | 'CMEK Encryption' | 'Zero-Leakage Join';
-  enabled: boolean;
-  action: 'Quarantine & Alert' | 'Block Ingestion' | 'Fallback Default' | 'Log & Trace';
-  triggerCount: number;
-  description: string;
-  ruleCode: string;
-}
-
-export interface PipelineProtectionEvent {
-  id: string;
-  timestamp: number;
-  pipelineTool: 'Feast' | 'Tecton' | 'Hybrid Engine';
-  eventType: 'POISONING_BLOCKED' | 'SCHEMA_VIOLATION_INTERCEPTED' | 'SLA_LAG_SPIKE' | 'POINT_IN_TIME_LEAK_PREVENTED' | 'MATERIALIZATION_COMPLETED' | 'STREAM_QUARANTINED' | 'ENCRYPTION_KEY_ROTATED';
-  severity: 'INFO' | 'WARNING' | 'CRITICAL';
-  targetFeatureView: string;
-  details: string;
-  mitigation: string;
-}
-
-export interface PipelineHealthStats {
-  activeFeatureViews: number;
-  onlineStoreP99LatencyMs: number;
-  totalThroughputPerSec: number;
-  quarantinedFeatures: number;
-  preventedPoisoningCount: number;
-  dataLeakageChecksPassed: number;
-  feastVersion: string;
-  tectonVersion: string;
-  encryptionStatus: string;
-  activeTransformations: number;
-  totalEntitiesCount: number;
-}
-
-export type DriftType = 
-  | 'FEATURE_DRIFT' 
-  | 'CONCEPT_DRIFT' 
-  | 'VELOCITY_SURGE' 
-  | 'DISTRIBUTION_SHIFT' 
-  | 'PREDICTION_SKEW' 
-  | 'CROSS_BORDER_ANOMALY' 
-  | 'ADVERSARIAL_INJECTION';
-
-export interface DriftMetricSnapshot {
-  name: string;
-  baseline: number | string;
-  current: number | string;
-  deltaPercent: number;
-  unit?: string;
-  severity: 'NORMAL' | 'ELEVATED' | 'SEVERE';
-}
-
-export interface DriftHourlyDataPoint {
-  time: string;
-  observed: number;
-  baseline: number;
-  deviationPct?: number;
-}
-
-export interface DriftNotificationAlert {
-  id: string;
-  timestamp: number;
-  title: string;
-  driftType: DriftType;
-  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
-  driftScore: number; // 0 - 100
-  status: 'ACTIVE' | 'ACKNOWLEDGED' | 'INVESTIGATING' | 'RESOLVED';
-  summary: string;
-  rootCause: string;
-  metrics: DriftMetricSnapshot[];
-  recommendedAction: string;
-  appliedInterdiction?: string;
-  affectedCohort?: string;
-  transactionType?: string;
-  geographicOrigin?: string;
-  psiScore?: number; // Population Stability Index
-  klDivergence?: number; // Kullback-Leibler Divergence
-  modelId?: string;
-  acknowledgedBy?: string;
-  acknowledgedAt?: number;
-  assignedAnalystId?: string;
-  assignedAnalystName?: string;
-  assignedAt?: number;
-  hourlyTrend?: DriftHourlyDataPoint[];
 }
 

@@ -7,8 +7,10 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
-        "role": { "type": "string", "enum": ["analyst", "senior_analyst", "auditor", "administrator"] },
+        "role": { "type": "string", "enum": ["analyst", "auditor", "administrator"] },
+        "roleLabel": { "type": "string" },
         "clearance": { "type": "number" },
+        "avatarColor": { "type": "string" },
         "location": {
           "type": "object",
           "properties": {
@@ -37,6 +39,7 @@
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
+        "analystId": { "type": "string" },
         "activityType": { "type": "string", "enum": ["transaction", "login"] },
         "amount": { "type": "number" },
         "merchant": { "type": "string" },
@@ -54,9 +57,11 @@
         "geoAccuracy": { "type": "number" },
         "device": { "type": "string" },
         "os": { "type": "string" },
-        "accountAgeDays": { "type": "number" }
+        "accountAgeDays": { "type": "number" },
+        "batchId": { "type": "string" },
+        "batchName": { "type": "string" }
       },
-      "required": ["id", "userId", "activityType", "amount", "merchant"]
+      "required": ["id", "userId", "analystId", "activityType", "amount", "merchant", "score", "status", "timestamp"]
     },
     "Case": {
       "title": "Case",
@@ -65,14 +70,18 @@
       "properties": {
         "id": { "type": "string" },
         "transactionId": { "type": "string" },
+        "ownerId": { "type": "string" },
         "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "escalated"] },
         "assignedTo": { "type": "string" },
         "assignedGroupId": { "type": "string" },
         "openedAt": { "type": "number" },
         "updatedAt": { "type": "number" },
-        "notes": { "type": "array", "items": { "type": "string" } }
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "integrityHash": { "type": "string" },
+        "aiAnalysis": { "type": "object" }
       },
-      "required": ["id", "transactionId", "status", "openedAt"]
+      "required": ["id", "transactionId", "ownerId", "status", "openedAt", "updatedAt"]
     },
     "SecurityLog": {
       "title": "Security Log",
@@ -85,9 +94,10 @@
         "severity": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"] },
         "details": { "type": "string" },
         "analystId": { "type": "string" },
-        "analystName": { "type": "string" }
+        "analystName": { "type": "string" },
+        "ipAddress": { "type": "string" }
       },
-      "required": ["id", "timestamp", "event", "severity", "details"]
+      "required": ["id", "timestamp", "event", "severity", "details", "analystId"]
     },
     "CsvBatch": {
       "title": "CsvBatch",
@@ -120,32 +130,10 @@
         "assignedAnalyst": { "type": "string" },
         "notes": { "type": "array", "items": { "type": "string" } },
         "pepStatus": { "type": "boolean" },
-        "sanctionMatch": { "type": "boolean" }
+        "sanctionMatch": { "type": "boolean" },
+        "flowRoutes": { "type": "array", "items": { "type": "object" } }
       },
-      "required": ["id", "userId", "userName", "riskLevel", "status", "detectedAt", "updatedAt"]
-    },
-    "SettingsAuditLog": {
-      "title": "SettingsAuditLog",
-      "description": "Audit log entry for settings read-only inspections and administrative modifications",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "timestamp": { "type": "number" },
-        "settingCategory": { "type": "string" },
-        "settingKey": { "type": "string" },
-        "settingName": { "type": "string" },
-        "previousValue": { "type": "string" },
-        "newValue": { "type": "string" },
-        "severity": { "type": "string", "enum": ["INFO", "WARNING", "CRITICAL"] },
-        "actionType": { "type": "string", "enum": ["READ_ONLY", "MODIFICATION"] },
-        "analystId": { "type": "string" },
-        "analystName": { "type": "string" },
-        "analystRole": { "type": "string" },
-        "reason": { "type": "string" },
-        "ipAddress": { "type": "string" },
-        "integrityHash": { "type": "string" }
-      },
-      "required": ["id", "timestamp", "settingCategory", "settingKey", "settingName", "previousValue", "newValue", "severity", "analystId"]
+      "required": ["id", "userId", "userName", "riskLevel", "status", "detectedAt", "updatedAt", "assignedAnalyst"]
     }
   },
   "firestore": {
@@ -172,10 +160,6 @@
     "aml_cases": {
       "schema": "AmlCase",
       "description": "Anti-money laundering cases"
-    },
-    "settings_audit_logs": {
-      "schema": "SettingsAuditLog",
-      "description": "Settings configuration and read-only access audit history"
     }
   }
 }
